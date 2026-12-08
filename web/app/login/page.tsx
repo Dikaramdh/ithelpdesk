@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, Eye, EyeOff, KeyRound, LockKeyhole, Mail } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, Headphones, KeyRound, LockKeyhole, Mail, ShieldCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -34,6 +34,25 @@ const demoAccounts = [
   { code: "HEAD_IT", role: "Head IT", email: "maya.lestari@jagatsatwa.id" },
   { code: "SUPERADMIN", role: "Superadmin", email: "admin@jagatsatwa.id" },
 ];
+
+function BrandLogo({ size = "md" }: { size?: "sm" | "md" }) {
+  const boxClass = size === "sm" ? "h-8 w-8 rounded-lg" : "h-9 w-9 rounded-lg";
+  return (
+    <div
+      className={`relative shrink-0 overflow-hidden border border-slate-200/20 bg-[#0F172A] ${boxClass}`}
+    >
+      <div className="absolute inset-0 flex items-center justify-center bg-[#1E3A8A] text-white">
+        <ShieldCheck size={size === "sm" ? 16 : 18} />
+      </div>
+      <img
+        src="/images/login_brand_mark_1796733143782.jpg"
+        alt="Logo Jagat Satwa IT Helpdesk"
+        referrerPolicy="no-referrer"
+        className="relative z-10 h-full w-full object-cover"
+      />
+    </div>
+  );
+}
 
 export default function LoginPage() {
   const router = useRouter();
@@ -121,185 +140,286 @@ export default function LoginPage() {
     loginForm.setValue("password", "kudacukey221", { shouldValidate: true });
   }
 
-  return (
-    <main className="grid min-h-screen bg-[#F8FAFC] lg:grid-cols-[1fr_480px]">
-      <div className="hidden flex-col justify-between border-r border-slate-200 bg-[#0F172A] p-12 text-white lg:flex">
-        <Link href="/" className="inline-flex items-center gap-2 text-sm font-medium text-slate-300 hover:text-white">
-          <ArrowLeft size={16} />
-          Kembali ke Beranda
-        </Link>
+  const activeDemoRole = demoAccounts.find((acc) => acc.code === selectedRoleCode);
 
-        <div className="max-w-md">
-          <p className="text-xs font-semibold tracking-wide text-blue-300">Jagat Satwa Nusantara</p>
-          <h1 className="mt-3 text-balance text-3xl font-bold leading-tight">
-            Portal terpadu layanan dukungan IT dan manajemen operasional.
-          </h1>
-          <p className="mt-4 text-sm leading-6 text-slate-300">
-            Laporkan gangguan teknis, lacak waktu penyelesaian SLA, kelola eskalasi, dan akses panduan mandiri sesuai peran akun Anda.
-          </p>
+  return (
+    <main className="grid min-h-screen bg-[#F8FAFC] text-slate-900 lg:grid-cols-[1.05fr_0.95fr]">
+      <section className="hidden flex-col justify-between border-r border-slate-200 bg-[#0F172A] p-10 text-white lg:flex xl:p-14">
+        <div className="flex items-center justify-between gap-4">
+          <Link href="/" className="inline-flex items-center gap-3 whitespace-nowrap">
+            <BrandLogo />
+            <span className="text-base font-bold tracking-tight text-white">Jagat Satwa</span>
+          </Link>
+
+          <Link
+            href="/"
+            className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap text-xs font-medium text-slate-300 transition-colors hover:text-white"
+          >
+            <ArrowLeft size={14} />
+            Beranda
+          </Link>
         </div>
 
-        <p className="text-xs text-slate-400">
-          © {new Date().getFullYear()} Jagat Satwa Nusantara
-        </p>
-      </div>
+        <div className="my-auto py-8">
+          <div className="relative aspect-[4/3] w-full max-w-xl overflow-hidden rounded-xl border border-white/10 bg-slate-900">
+            <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-br from-slate-900 via-[#1E3A8A]/70 to-slate-900 p-8 text-white">
+              <Headphones size={34} className="text-blue-200" />
+              <p className="mt-3 text-sm font-semibold text-slate-100">Pusat Operasi IT Jagat Satwa</p>
+            </div>
+            <img
+              src="/images/login_workspace_visual_1796733145755.jpg"
+              alt="Ruang kerja operasional IT Helpdesk Jagat Satwa Nusantara"
+              referrerPolicy="no-referrer"
+              className="relative z-10 h-full w-full object-cover"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-t from-[#0F172A]/80 via-[#0F172A]/10 to-transparent"
+            />
+          </div>
 
-      <div className="flex flex-col justify-center px-6 py-10 sm:px-10">
-        <div className="mx-auto w-full max-w-md">
-          <div className="mb-8 flex items-center justify-between lg:hidden">
-            <Link href="/" className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600">
-              <ArrowLeft size={15} />
+          <div className="mt-7 max-w-lg">
+            <p className="text-xs font-semibold tracking-wide text-blue-300">
+              Portal Layanan Teknologi Informasi
+            </p>
+            <h1 className="mt-2.5 text-balance text-2xl font-bold leading-snug tracking-tight text-white xl:text-3xl">
+              Satu ruang kerja untuk penanganan kendala IT yang cepat dan terukur.
+            </h1>
+            <p className="mt-3 text-sm leading-6 text-slate-300">
+              Laporkan gangguan teknis, pantau target waktu SLA, kelola eskalasi tim, dan akses panduan mandiri sesuai peran Anda.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-5 text-xs text-slate-400">
+          <span>© {new Date().getFullYear()} Jagat Satwa Nusantara</span>
+          <span className="tabular-nums">Respon Kritis 15 Menit · 4 Portal Peran</span>
+        </div>
+      </section>
+
+      <section className="flex flex-col justify-center px-5 py-8 sm:px-10">
+        <div className="mx-auto w-full max-w-[420px]">
+          <div className="mb-8 flex items-center justify-between gap-4 lg:hidden">
+            <Link href="/" className="inline-flex items-center gap-2.5 whitespace-nowrap">
+              <BrandLogo size="sm" />
+              <span className="text-sm font-bold tracking-tight text-slate-950">Jagat Satwa</span>
+            </Link>
+            <Link
+              href="/"
+              className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-950"
+            >
+              <ArrowLeft size={14} />
               Beranda
             </Link>
-            <span className="text-sm font-bold text-slate-950">Jagat Satwa</span>
           </div>
 
           <div className="mb-6">
-            <h2 className="text-2xl font-bold tracking-tight text-slate-950">
-              {mode === "login" ? "Masuk ke IT Helpdesk" : mode === "forgot" ? "Pemulihan Akun" : "Atur Password Baru"}
-            </h2>
-            <p className="mt-1.5 text-sm text-slate-500">
+            <div className="mb-4 hidden items-center gap-2.5 lg:flex">
+              <BrandLogo size="sm" />
+              <div className="flex items-center gap-2 text-xs text-slate-500">
+                <span className="font-semibold text-slate-900">IT Helpdesk</span>
+                <span aria-hidden="true">·</span>
+                <span>Jagat Satwa Nusantara</span>
+              </div>
+            </div>
+
+            <h2 className="text-balance text-2xl font-bold tracking-tight text-slate-950">
               {mode === "login"
-                ? "Gunakan kredensial akun perusahaan Anda."
+                ? "Masuk ke Portal"
+                : mode === "forgot"
+                  ? "Pemulihan Akun"
+                  : "Atur Password Baru"}
+            </h2>
+            <p className="mt-1.5 text-sm leading-6 text-slate-500">
+              {mode === "login"
+                ? "Masukkan kredensial perusahaan atau pilih peran uji coba di bawah."
                 : mode === "forgot"
                   ? "Masukkan email terdaftar untuk mendapatkan kode pemulihan."
-                  : "Masukkan kode pemulihan dan password baru Anda."}
+                  : "Masukkan kode pemulihan dan buat password baru Anda."}
             </p>
           </div>
 
-          <div className="space-y-4">
-            {error && <ErrorState message={error} />}
-            {notice && <NoticeBanner message={notice} onClose={() => setNotice("")} />}
-          </div>
+          {(error || notice) && (
+            <div className="mb-5 space-y-3">
+              {error && <ErrorState message={error} />}
+              {notice && <NoticeBanner message={notice} onClose={() => setNotice("")} />}
+            </div>
+          )}
 
-          <div className="mt-5 rounded-xl border border-slate-200 bg-white p-6">
-            {mode === "login" && (
-              <form onSubmit={loginForm.handleSubmit(onLogin)} className="space-y-4">
-                <Field label="Email" error={loginForm.formState.errors.email?.message}>
-                  <div className="relative">
-                    <Mail size={16} className="pointer-events-none absolute left-3.5 top-3 text-slate-400" />
-                    <input
-                      {...loginForm.register("email")}
-                      type="email"
-                      className={`${inputClass} pl-10`}
-                      placeholder="nama@jagatsatwa.id"
-                    />
+          <div className="rounded-xl border border-slate-200/90 bg-white p-6 sm:p-7">
+            <div key={mode} className="animate-js-panel-enter">
+              {mode === "login" && (
+                <form onSubmit={loginForm.handleSubmit(onLogin)} className="space-y-4">
+                  <div>
+                    <div className="mb-2 flex items-center justify-between gap-2">
+                      <span className="text-xs font-medium text-slate-600">Isi cepat akun demo</span>
+                      {activeDemoRole && (
+                        <span className="truncate font-mono text-[11px] text-slate-400">
+                          {activeDemoRole.email}
+                        </span>
+                      )}
+                    </div>
+                    <div
+                      role="group"
+                      aria-label="Pilih peran demo"
+                      className="grid grid-cols-2 gap-1.5 rounded-lg bg-slate-100 p-1 sm:grid-cols-4"
+                    >
+                      {demoAccounts.map((acc) => {
+                        const isSelected = selectedRoleCode === acc.code;
+                        return (
+                          <button
+                            key={acc.code}
+                            type="button"
+                            onClick={() => fillDemo(acc.code, acc.email)}
+                            className={`min-h-9 whitespace-nowrap rounded-md px-2 py-1.5 text-xs font-medium transition-all ${
+                              isSelected
+                                ? "bg-white font-semibold text-slate-950 shadow-sm"
+                                : "text-slate-600 hover:text-slate-950"
+                            }`}
+                          >
+                            {acc.role}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
-                </Field>
 
-                <Field label="Password" error={loginForm.formState.errors.password?.message}>
-                  <div className="relative">
-                    <LockKeyhole size={16} className="pointer-events-none absolute left-3.5 top-3 text-slate-400" />
-                    <input
-                      {...loginForm.register("password")}
-                      type={showPassword ? "text" : "password"}
-                      className={`${inputClass} pl-10 pr-10`}
-                      placeholder="Masukkan password"
-                    />
+                  <div className="border-t border-slate-100 pt-4 space-y-4">
+                    <Field label="Email" error={loginForm.formState.errors.email?.message}>
+                      <div className="relative">
+                        <Mail size={16} className="pointer-events-none absolute left-3.5 top-3.5 text-slate-400" />
+                        <input
+                          {...loginForm.register("email")}
+                          type="email"
+                          autoComplete="email"
+                          className={`${inputClass} min-h-11 pl-10`}
+                          placeholder="nama@jagatsatwa.id"
+                        />
+                      </div>
+                    </Field>
+
+                    <Field label="Password" error={loginForm.formState.errors.password?.message}>
+                      <div className="relative">
+                        <LockKeyhole size={16} className="pointer-events-none absolute left-3.5 top-3.5 text-slate-400" />
+                        <input
+                          {...loginForm.register("password")}
+                          type={showPassword ? "text" : "password"}
+                          autoComplete="current-password"
+                          className={`${inputClass} min-h-11 pl-10 pr-11`}
+                          placeholder="Masukkan password"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword((v) => !v)}
+                          className="absolute right-2 top-1.5 flex h-8 w-8 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+                          aria-label={showPassword ? "Sembunyikan password" : "Lihat password"}
+                        >
+                          {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                        </button>
+                      </div>
+                    </Field>
+                  </div>
+
+                  <div className="flex items-center justify-end">
                     <button
                       type="button"
-                      onClick={() => setShowPassword((v) => !v)}
-                      className="absolute right-3 top-2.5 rounded p-0.5 text-slate-400 hover:text-slate-600"
-                      aria-label={showPassword ? "Sembunyikan password" : "Lihat password"}
+                      onClick={() => {
+                        setError("");
+                        setNotice("");
+                        setMode("forgot");
+                      }}
+                      className="min-h-8 text-xs font-semibold text-blue-700 transition-colors hover:text-blue-900 hover:underline"
                     >
-                      {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                      Lupa password?
                     </button>
                   </div>
-                </Field>
 
-                <div className="flex justify-end">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setError("");
-                      setNotice("");
-                      setMode("forgot");
-                    }}
-                    className="text-xs font-semibold text-blue-700 hover:underline"
-                  >
-                    Lupa password?
-                  </button>
-                </div>
+                  <Button type="submit" loading={loginForm.formState.isSubmitting} className="min-h-11 w-full">
+                    {activeDemoRole ? `Masuk sebagai ${activeDemoRole.role}` : "Masuk ke Portal"}
+                  </Button>
+                </form>
+              )}
 
-                <Button type="submit" loading={loginForm.formState.isSubmitting} className="w-full">
-                  Masuk
-                </Button>
-              </form>
-            )}
+              {mode === "forgot" && (
+                <form onSubmit={forgotForm.handleSubmit(onForgot)} className="space-y-4">
+                  <Field label="Email Terdaftar" error={forgotForm.formState.errors.email?.message}>
+                    <div className="relative">
+                      <Mail size={16} className="pointer-events-none absolute left-3.5 top-3.5 text-slate-400" />
+                      <input
+                        {...forgotForm.register("email")}
+                        type="email"
+                        autoComplete="email"
+                        className={`${inputClass} min-h-11 pl-10`}
+                        placeholder="nama@jagatsatwa.id"
+                      />
+                    </div>
+                  </Field>
+                  <div className="flex gap-2.5 pt-1">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => {
+                        setError("");
+                        setMode("login");
+                      }}
+                      className="min-h-11 flex-1"
+                    >
+                      Kembali
+                    </Button>
+                    <Button type="submit" loading={forgotForm.formState.isSubmitting} className="min-h-11 flex-1">
+                      Kirim Kode
+                    </Button>
+                  </div>
+                </form>
+              )}
 
-            {mode === "forgot" && (
-              <form onSubmit={forgotForm.handleSubmit(onForgot)} className="space-y-4">
-                <Field label="Email Terdaftar" error={forgotForm.formState.errors.email?.message}>
-                  <div className="relative">
-                    <Mail size={16} className="pointer-events-none absolute left-3.5 top-3 text-slate-400" />
+              {mode === "reset" && (
+                <form onSubmit={resetForm.handleSubmit(onReset)} className="space-y-4">
+                  <Field label="Kode Pemulihan" error={resetForm.formState.errors.token?.message}>
+                    <div className="relative">
+                      <KeyRound size={16} className="pointer-events-none absolute left-3.5 top-3.5 text-slate-400" />
+                      <input
+                        {...resetForm.register("token")}
+                        className={`${inputClass} min-h-11 pl-10 font-mono`}
+                        placeholder="JSN-123456"
+                      />
+                    </div>
+                  </Field>
+                  <Field label="Password Baru" error={resetForm.formState.errors.newPassword?.message}>
                     <input
-                      {...forgotForm.register("email")}
-                      type="email"
-                      className={`${inputClass} pl-10`}
-                      placeholder="nama@jagatsatwa.id"
+                      {...resetForm.register("newPassword")}
+                      type="password"
+                      autoComplete="new-password"
+                      className={`${inputClass} min-h-11`}
+                      placeholder="Minimal 8 karakter"
                     />
+                  </Field>
+                  <div className="flex gap-2.5 pt-1">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => {
+                        setError("");
+                        setMode("login");
+                      }}
+                      className="min-h-11 flex-1"
+                    >
+                      Batal
+                    </Button>
+                    <Button type="submit" loading={resetForm.formState.isSubmitting} className="min-h-11 flex-1">
+                      Simpan Password
+                    </Button>
                   </div>
-                </Field>
-                <div className="flex gap-2">
-                  <Button type="button" variant="secondary" onClick={() => setMode("login")} className="flex-1">
-                    Kembali
-                  </Button>
-                  <Button type="submit" loading={forgotForm.formState.isSubmitting} className="flex-1">
-                    Kirim Kode
-                  </Button>
-                </div>
-              </form>
-            )}
-
-            {mode === "reset" && (
-              <form onSubmit={resetForm.handleSubmit(onReset)} className="space-y-4">
-                <Field label="Kode Pemulihan" error={resetForm.formState.errors.token?.message}>
-                  <div className="relative">
-                    <KeyRound size={16} className="pointer-events-none absolute left-3.5 top-3 text-slate-400" />
-                    <input {...resetForm.register("token")} className={`${inputClass} pl-10 font-mono`} placeholder="JSN-123456" />
-                  </div>
-                </Field>
-                <Field label="Password Baru" error={resetForm.formState.errors.newPassword?.message}>
-                  <input {...resetForm.register("newPassword")} type="password" className={inputClass} placeholder="Minimal 8 karakter" />
-                </Field>
-                <div className="flex gap-2">
-                  <Button type="button" variant="secondary" onClick={() => setMode("login")} className="flex-1">
-                    Batal
-                  </Button>
-                  <Button type="submit" loading={resetForm.formState.isSubmitting} className="flex-1">
-                    Simpan Password
-                  </Button>
-                </div>
-              </form>
-            )}
-          </div>
-
-          <div className="mt-6 rounded-xl border border-slate-200 bg-white p-4">
-            <p className="text-xs font-semibold text-slate-700">Akses Cepat Uji Coba Peran</p>
-            <p className="mt-0.5 text-[11px] text-slate-500">Klik salah satu peran untuk mengisi email &amp; password demo.</p>
-            <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {demoAccounts.map((acc) => {
-                const isSelected = selectedRoleCode === acc.code;
-                return (
-                  <button
-                    key={acc.email}
-                    type="button"
-                    onClick={() => fillDemo(acc.code, acc.email)}
-                    className={`rounded-lg border px-3 py-2.5 text-left transition-colors ${
-                      isSelected
-                        ? "border-blue-500 bg-blue-50"
-                        : "border-slate-200 bg-slate-50 hover:border-blue-300 hover:bg-blue-50/60"
-                    }`}
-                  >
-                    <span className="block text-xs font-semibold text-slate-900">{acc.role}</span>
-                    <span className="block truncate font-mono text-[11px] text-slate-500">{acc.email}</span>
-                  </button>
-                );
-              })}
+                </form>
+              )}
             </div>
           </div>
+
+          <p className="mt-6 text-center text-xs leading-5 text-slate-500">
+            Mengalami kendala akses? Hubungi tim IT Support atau Superadmin unit Anda.
+          </p>
         </div>
-      </div>
+      </section>
     </main>
   );
 }
