@@ -1,9 +1,141 @@
 "use client";
 
 import { Laptop, Search } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { apiFetch, ApiError } from "../../../../lib/api";
 import type { Asset } from "../../../../lib/types";
-import { Card, EmptyState, ErrorState, PageTitle, inputClass, Button } from "../../../../components/ui";
+import { Button, Card, EmptyState, ErrorState, LoadingState, PageTitle, StatusBadge, inputClass } from "../../../../components/ui";
 
-export default function AssetsPage() { const [name, setName] = useState(""); const [assets, setAssets] = useState<Asset[]>([]); const [loading, setLoading] = useState(false); const [error, setError] = useState(""); async function search(event: React.FormEvent) { event.preventDefault(); setLoading(true); setError(""); try { const result = await apiFetch<{ data: { assets: Asset[] } }>(`/api/support/assets?owner=${encodeURIComponent(name)}`); setAssets(result.data.assets); } catch (reason) { setError(reason instanceof ApiError ? reason.message : "Aset belum dapat dicari."); } finally { setLoading(false); } } return <div><PageTitle eyebrow="Inventaris pengguna" title="Aset Pengguna" description="Cari perangkat berdasarkan nama karyawan untuk membantu penanganan tiket." /><Card className="p-5"><form onSubmit={search} className="flex gap-3"><div className="relative flex-1"><Search size={17} className="absolute left-3 top-3 text-slate-400" /><input value={name} onChange={(event) => setName(event.target.value)} className={`${inputClass} pl-9`} placeholder="Nama karyawan, contoh: Rina Wulandari" /></div><Button type="submit" loading={loading}>Cari Aset</Button></form></Card>{error && <div className="mt-5"><ErrorState message={error} /></div>}{!loading && !error && assets.length === 0 && <Card className="mt-5"><EmptyState title="Belum ada hasil pencarian" description="Masukkan nama karyawan untuk melihat aset yang terdaftar." /></Card>}{assets.length > 0 && <Card className="mt-5 overflow-x-auto"><table className="w-full min-w-[720px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-5 py-3">Pemilik</th><th className="px-5 py-3">Perangkat</th><th className="px-5 py-3">Jenis</th><th className="px-5 py-3">Nomor Seri</th><th className="px-5 py-3">Garansi</th><th className="px-5 py-3">Status</th></tr></thead><tbody className="divide-y divide-slate-100">{assets.map((asset) => <tr key={asset.id}><td className="px-5 py-4 font-semibold">{asset.custodian?.name ?? "-"}</td><td className="px-5 py-4"><span className="flex items-center gap-2"><Laptop size={16} className="text-blue-700" />{asset.name}</span></td><td className="px-5 py-4 text-slate-600">{asset.type}</td><td className="px-5 py-4 text-slate-600">{asset.serialNumber ?? "-"}</td><td className="px-5 py-4 text-slate-600">{asset.warrantyUntil ? new Date(asset.warrantyUntil).toLocaleDateString("id-ID") : "-"}</td><td className="px-5 py-4"><span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700">{asset.status}</span></td></tr>)}</tbody></table></Card>}</div>; }
+export default function AssetsPage() {
+  const [name, setName] = useState("");
+  const [assets, setAssets] = useState<Asset[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  async function load(ownerQuery = "") {
+    setLoading(true);
+    setError("");
+    try {
+      const result = await apiFetch<{ data: { assets: Asset[] } }>(
+        `/api/support/assets?owner=${encodeURIComponent(ownerQuery)}`,
+      );
+      setAssets(result.data.assets);
+    } catch (reason) {
+      setError(reason instanceof ApiError ? reason.message : "Daftar aset belum dapat dimuat.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    void load("");
+  }, []);
+
+  return (
+    <div>
+      <PageTitle
+        eyebrow="Inventaris Perangkat"
+        title="Aset Pengguna"
+        description="Cari perangkat keras berdasarkan nama pemilik atau pantau status garansi perangkat aktif."
+      />
+
+      <Card className="p-4">
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            void load(name);
+          }}
+          className="flex flex-col gap-3 sm:flex-row"
+        >
+          <div className="relative flex-1">
+            <Search size={17} className="absolute left-3.5 top-3 text-slate-400" />
+            <input
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              className={`${inputClass} pl-10`}
+              placeholder="Cari nama karyawan (contoh: Budi Santoso)..."
+            />
+          </div>
+          <Button type="submit" loading={loading}>
+            Cari Aset
+          </Button>
+          {name && (
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => {
+                setName("");
+                void load("");
+              }}
+            >
+              Reset
+            </Button>
+          )}
+        </form>
+      </Card>
+
+      {error && (
+        <div className="mt-5">
+          <ErrorState message={error} retry={() => void load(name)} />
+        </div>
+      )}
+
+      {loading ? (
+        <Card className="mt-5">
+          <LoadingState rows={4} />
+        </Card>
+      ) : !error && assets.length === 0 ? (
+        <Card className="mt-5">
+          <EmptyState
+            title="Aset tidak ditemukan"
+            description="Tidak ada perangkat yang sesuai dengan nama karyawan tersebut."
+          />
+        </Card>
+      ) : (
+        <Card className="mt-5 overflow-x-auto">
+          <table className="w-full min-w-[760px] text-left text-sm">
+            <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+              <tr>
+                <th className="px-5 py-3.5">Tag Aset</th>
+                <th className="px-5 py-3.5">Pemilik</th>
+                <th className="px-5 py-3.5">Perangkat</th>
+                <th className="px-5 py-3.5">Jenis</th>
+                <th className="px-5 py-3.5">Nomor Seri</th>
+                <th className="px-5 py-3.5">Garansi</th>
+                <th className="px-5 py-3.5">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {assets.map((asset) => (
+                <tr key={asset.id} className="hover:bg-slate-50/70">
+                  <td className="px-5 py-4 font-mono text-xs font-semibold text-blue-800">{asset.assetTag}</td>
+                  <td className="px-5 py-4 font-semibold text-slate-900">
+                    {asset.custodian?.name ?? "Gudang IT"}
+                  </td>
+                  <td className="px-5 py-4 text-slate-800">
+                    <span className="inline-flex items-center gap-2">
+                      <Laptop size={15} className="shrink-0 text-blue-700" />
+                      {asset.name}
+                    </span>
+                  </td>
+                  <td className="px-5 py-4 text-slate-600">{asset.type}</td>
+                  <td className="px-5 py-4 font-mono text-xs text-slate-600">
+                    {asset.serialNumber ?? "-"}
+                  </td>
+                  <td className="px-5 py-4 text-slate-600 tabular-nums">
+                    {asset.warrantyUntil
+                      ? new Date(asset.warrantyUntil).toLocaleDateString("id-ID")
+                      : "-"}
+                  </td>
+                  <td className="px-5 py-4">
+                    <StatusBadge value={asset.status} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Card>
+      )}
+    </div>
+  );
+}

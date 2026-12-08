@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { prisma } from "../db/prisma";
+import { useInMemoryStore } from "../db/store";
 
 export const healthRouter = Router();
 export const readinessRouter = Router();
@@ -9,6 +10,14 @@ healthRouter.get("/", (_request, response) => {
 });
 
 readinessRouter.get("/", async (_request, response) => {
+  if (useInMemoryStore()) {
+    return response.json({
+      status: "ok",
+      service: "jagat-satwa-helpdesk-api",
+      dependencies: { database: "in-memory" },
+    });
+  }
+
   try {
     await prisma.$queryRaw`SELECT 1`;
     response.json({

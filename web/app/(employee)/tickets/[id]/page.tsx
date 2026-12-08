@@ -9,19 +9,320 @@ import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { apiFetch, ApiError, uploadTicketAttachment } from "../../../../lib/api";
 import type { Ticket } from "../../../../lib/types";
-import { Button, Card, EmptyState, ErrorState, Field, inputClass, LoadingState, PageTitle, StatusBadge } from "../../../../components/ui";
+import {
+  Button,
+  Card,
+  EmptyState,
+  ErrorState,
+  Field,
+  LoadingState,
+  NoticeBanner,
+  PageTitle,
+  SlaLabel,
+  StatusBadge,
+  inputClass,
+} from "../../../../components/ui";
 
 const commentSchema = z.object({ body: z.string().trim().min(1, "Komentar tidak boleh kosong").max(2000) });
 type CommentForm = z.infer<typeof commentSchema>;
 
-export default function TicketDetailPage() { const { id } = useParams<{ id: string }>(); const [ticket, setTicket] = useState<Ticket | null>(null); const [loading, setLoading] = useState(true); const [error, setError] = useState(""); const [notice, setNotice] = useState(""); const [file, setFile] = useState<File | null>(null); const [sending, setSending] = useState(false); const { register, handleSubmit, reset, formState: { errors } } = useForm<CommentForm>({ resolver: zodResolver(commentSchema) });
-  async function load() { setLoading(true); try { const result = await apiFetch<{ data: { ticket: Ticket } }>(`/api/tickets/${id}`); setTicket(result.data.ticket); } catch (reason) { setError(reason instanceof ApiError ? reason.message : "Detail tiket belum dapat dimuat."); } finally { setLoading(false); } }
-  useEffect(() => { if (id) void load(); }, [id]);
-  async function onComment(values: CommentForm) { setSending(true); setNotice(""); try { await apiFetch(`/api/tickets/${id}/comments`, { method: "POST", body: JSON.stringify(values) }); reset(); setNotice("Komentar berhasil dikirim."); await load(); } catch (reason) { setError(reason instanceof ApiError ? reason.message : "Komentar belum dapat dikirim."); } finally { setSending(false); } }
-  async function action(path: string) { setSending(true); try { await apiFetch(`/api/tickets/${id}/${path}`, { method: "POST" }); setNotice("Status tiket berhasil diperbarui."); await load(); } catch (reason) { setError(reason instanceof ApiError ? reason.message : "Aksi belum dapat dilakukan."); } finally { setSending(false); } }
-  async function upload() { if (!file) return; setSending(true); try { await uploadTicketAttachment(`/api/tickets/${id}/attachments`, file); setFile(null); setNotice("Lampiran berhasil ditambahkan."); await load(); } catch (reason) { setError(reason instanceof ApiError ? reason.message : "Lampiran belum dapat ditambahkan."); } finally { setSending(false); } }
-  if (loading) return <LoadingState />; if (error && !ticket) return <ErrorState message={error} retry={load} />; if (!ticket) return <EmptyState title="Tiket tidak ditemukan" description="Tiket mungkin sudah dihapus atau Anda tidak memiliki akses." />;
-  return <div><Link href="/tickets" className="mb-5 inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-blue-700"><ArrowLeft size={16} />Kembali ke Tiket Saya</Link><PageTitle eyebrow={ticket.ticketNumber} title={ticket.title} description={`Dibuat ${new Date(ticket.createdAt).toLocaleString("id-ID")}`} action={<div className="flex gap-2">{ticket.status === "RESOLVED" && <Button variant="secondary" loading={sending} onClick={() => action("reopen")}><RotateCcw size={16} />Buka Kembali</Button>}{ticket.status === "IN_PROGRESS" && <Button loading={sending} onClick={() => action("confirm-resolved")}><CheckCircle2 size={16} />Konfirmasi Selesai</Button>}</div>} />{error && <div className="mb-5"><ErrorState message={error} /></div>}{notice && <div className="mb-5 rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-700">{notice}</div>}<div className="grid gap-6 xl:grid-cols-[1fr_360px]"><div className="space-y-6"><Card className="p-6"><div className="flex flex-wrap items-center gap-2"><StatusBadge value={ticket.status} /><StatusBadge value={ticket.priority} /><span className="text-sm text-slate-500">{ticket.category.name}</span></div><h2 className="mt-5 text-lg font-bold">Deskripsi</h2><p className="mt-2 whitespace-pre-wrap text-sm leading-7 text-slate-600">{ticket.description}</p><div className="mt-6 grid gap-4 border-t border-slate-100 pt-5 sm:grid-cols-3"><Info label="Teknisi" value={ticket.assignee?.name ?? "Belum ditugaskan"} /><Info label="Kategori" value={ticket.category.name} /><Info label="Pembaruan terakhir" value={new Date(ticket.updatedAt).toLocaleDateString("id-ID")} /></div></Card><Card><div className="border-b border-slate-100 px-6 py-4"><h2 className="flex items-center gap-2 font-bold"><Clock3 size={18} className="text-blue-700" />Timeline Aktivitas</h2></div>{ticket.histories?.length ? <div className="space-y-0 px-6 py-5">{ticket.histories.map((item) => <div key={item.id} className="relative flex gap-4 pb-6 last:pb-0"><div className="relative z-10 mt-1 h-3 w-3 shrink-0 rounded-full bg-blue-700 ring-4 ring-blue-50" /><div className="absolute left-1.5 top-4 h-full w-px bg-slate-200 last:hidden" /><div><p className="text-sm font-semibold text-slate-800">{item.description ?? item.action.replaceAll("_", " ")}</p><p className="mt-1 text-xs text-slate-400">{item.actor?.name ?? "Sistem"} · {new Date(item.createdAt).toLocaleString("id-ID")}</p></div></div>)}</div> : <EmptyState title="Belum ada riwayat" description="Aktivitas tiket akan tampil di sini." />}</Card><Card><div className="border-b border-slate-100 px-6 py-4"><h2 className="flex items-center gap-2 font-bold"><MessageCircle size={18} className="text-blue-700" />Komentar</h2></div><div className="divide-y divide-slate-100">{ticket.comments?.length ? ticket.comments.map((comment) => <div key={comment.id} className="px-6 py-4"><div className="flex items-center justify-between"><p className="text-sm font-semibold">{comment.author?.name ?? "Pengguna"}</p><span className="text-xs text-slate-400">{new Date(comment.createdAt).toLocaleString("id-ID")}</span></div><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-600">{comment.body}</p></div>) : <EmptyState title="Belum ada komentar" description="Mulai percakapan dengan tim IT." />}</div><form onSubmit={handleSubmit(onComment)} className="border-t border-slate-100 p-6"><Field label="Tulis komentar" error={errors.body?.message}><textarea {...register("body")} rows={3} className={`${inputClass} resize-none`} placeholder="Tulis informasi tambahan..." /></Field><div className="mt-3 flex justify-end"><Button type="submit" loading={sending}><Send size={16} />Kirim Komentar</Button></div></form></Card></div><div className="space-y-6"><Card className="p-5"><h2 className="font-bold">Sisa SLA</h2><div className="mt-4 rounded-xl bg-blue-50 p-4 text-center"><Clock3 className="mx-auto text-blue-700" size={24} /><p className="mt-2 text-2xl font-bold text-[#1E3A8A]">{ticket.sla ? formatSla(ticket.sla.resolutionDueAt) : "-"}</p><p className="mt-1 text-xs text-slate-500">Batas penyelesaian</p></div></Card><Card className="p-5"><h2 className="font-bold">Lampiran</h2>{ticket.attachments?.length ? <div className="mt-3 space-y-2">{ticket.attachments.map((attachment) => <a key={attachment.id} href={attachment.url ?? "#"} className="flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-2 text-sm text-blue-700"><Paperclip size={15} />{attachment.fileName}</a>)}</div> : <p className="mt-3 text-sm text-slate-500">Belum ada lampiran.</p>}<div className="mt-4 border-t border-slate-100 pt-4"><label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 px-3 py-2.5 text-sm font-semibold text-slate-600 hover:border-blue-400 hover:text-blue-700"><Upload size={16} />{file?.name ?? "Tambah lampiran"}<input type="file" accept=".jpg,.jpeg,.png,.webp,.pdf,.txt,.csv,.doc,.docx,.xls,.xlsx" className="hidden" onChange={(event) => setFile(event.target.files?.[0] ?? null)} /></label>{file && <Button className="mt-2 w-full" loading={sending} onClick={upload}>Unggah</Button>}</div></Card></div></div></div>;
+export default function TicketDetailPage() {
+  const { id } = useParams<{ id: string }>();
+  const [ticket, setTicket] = useState<Ticket | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const [sending, setSending] = useState(false);
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<CommentForm>({ resolver: zodResolver(commentSchema) });
+
+  async function load() {
+    setLoading(true);
+    setError("");
+    try {
+      const result = await apiFetch<{ data: { ticket: Ticket } }>(`/api/tickets/${id}`);
+      setTicket(result.data.ticket);
+    } catch (reason) {
+      setError(reason instanceof ApiError ? reason.message : "Detail tiket belum dapat dimuat.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    if (id) void load();
+  }, [id]);
+
+  async function onComment(values: CommentForm) {
+    setSending(true);
+    setError("");
+    setNotice("");
+    try {
+      await apiFetch(`/api/tickets/${id}/comments`, {
+        method: "POST",
+        body: JSON.stringify(values),
+      });
+      reset();
+      setNotice("Komentar berhasil dikirim.");
+      await load();
+    } catch (reason) {
+      setError(reason instanceof ApiError ? reason.message : "Komentar belum dapat dikirim.");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  async function action(path: string) {
+    setSending(true);
+    setError("");
+    try {
+      await apiFetch(`/api/tickets/${id}/${path}`, { method: "POST" });
+      setNotice("Status tiket berhasil diperbarui.");
+      await load();
+    } catch (reason) {
+      setError(reason instanceof ApiError ? reason.message : "Aksi belum dapat dilakukan.");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  async function upload() {
+    if (!file) return;
+    setSending(true);
+    setError("");
+    try {
+      await uploadTicketAttachment(`/api/tickets/${id}/attachments`, file);
+      setFile(null);
+      setNotice("Lampiran berhasil ditambahkan.");
+      await load();
+    } catch (reason) {
+      setError(reason instanceof ApiError ? reason.message : "Lampiran belum dapat ditambahkan.");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  if (loading) return <Card><LoadingState rows={5} /></Card>;
+  if (error && !ticket) return <ErrorState message={error} retry={load} />;
+  if (!ticket) {
+    return (
+      <Card>
+        <EmptyState
+          title="Tiket tidak ditemukan"
+          description="Tiket mungkin sudah dihapus atau Anda tidak memiliki akses."
+        />
+      </Card>
+    );
+  }
+
+  return (
+    <div>
+      <Link
+        href="/tickets"
+        className="mb-4 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-blue-700"
+      >
+        <ArrowLeft size={14} />
+        Kembali ke Tiket Saya
+      </Link>
+
+      <PageTitle
+        eyebrow={ticket.ticketNumber}
+        title={ticket.title}
+        description={`Dibuat ${new Date(ticket.createdAt).toLocaleString("id-ID")} · ${ticket.category.name}`}
+        action={
+          <div className="flex flex-wrap gap-2">
+            {ticket.status === "RESOLVED" && (
+              <>
+                <Button variant="secondary" loading={sending} onClick={() => action("reopen")}>
+                  <RotateCcw size={15} />
+                  Buka Kembali
+                </Button>
+                <Button loading={sending} onClick={() => action("confirm-resolved")}>
+                  <CheckCircle2 size={15} />
+                  Konfirmasi Selesai
+                </Button>
+              </>
+            )}
+            {ticket.status === "IN_PROGRESS" && (
+              <Button loading={sending} onClick={() => action("confirm-resolved")}>
+                <CheckCircle2 size={15} />
+                Konfirmasi Selesai
+              </Button>
+            )}
+          </div>
+        }
+      />
+
+      {error && <div className="mb-5"><ErrorState message={error} /></div>}
+      {notice && <div className="mb-5"><NoticeBanner message={notice} onClose={() => setNotice("")} /></div>}
+
+      <div className="grid gap-6 xl:grid-cols-[1fr_340px]">
+        <div className="space-y-6">
+          <Card className="p-6">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <StatusBadge value={ticket.status} />
+              <StatusBadge value={ticket.priority} />
+              <span className="text-xs text-slate-500">{ticket.category.name}</span>
+            </div>
+            <h2 className="mt-5 text-sm font-bold text-slate-950">Deskripsi Kendala</h2>
+            <p className="mt-2 whitespace-pre-wrap text-sm leading-7 text-slate-600">
+              {ticket.description}
+            </p>
+            <div className="mt-6 grid gap-4 border-t border-slate-200 pt-5 sm:grid-cols-3">
+              <Info label="Teknisi" value={ticket.assignee?.name ?? "Belum ditugaskan"} />
+              <Info label="Kategori" value={ticket.category.name} />
+              <Info label="Pembaruan Terakhir" value={new Date(ticket.updatedAt).toLocaleDateString("id-ID")} />
+            </div>
+          </Card>
+
+          <Card>
+            <div className="border-b border-slate-200 px-6 py-4">
+              <h2 className="flex items-center gap-2 text-sm font-bold text-slate-950">
+                <Clock3 size={16} className="text-blue-700" />
+                Timeline Aktivitas
+              </h2>
+            </div>
+            {ticket.histories?.length ? (
+              <div className="divide-y divide-slate-100 px-6">
+                {ticket.histories.map((item) => (
+                  <div key={item.id} className="py-4">
+                    <p className="text-sm font-medium text-slate-900">
+                      {item.description ?? item.action.replaceAll("_", " ")}
+                    </p>
+                    <p className="mt-1 text-xs text-slate-500 tabular-nums">
+                      {item.actor?.name ?? "Sistem"} · {new Date(item.createdAt).toLocaleString("id-ID")}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <EmptyState title="Belum ada riwayat" description="Aktivitas tiket akan tampil di sini." />
+            )}
+          </Card>
+
+          <Card>
+            <div className="border-b border-slate-200 px-6 py-4">
+              <h2 className="flex items-center gap-2 text-sm font-bold text-slate-950">
+                <MessageCircle size={16} className="text-blue-700" />
+                Percakapan &amp; Pembaruan
+              </h2>
+            </div>
+            <div className="divide-y divide-slate-100">
+              {ticket.comments?.length ? (
+                ticket.comments.map((comment) => (
+                  <div key={comment.id} className="px-6 py-4">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-semibold text-slate-900">{comment.author?.name ?? "Pengguna"}</span>
+                      <span className="font-mono text-slate-400 tabular-nums">
+                        {new Date(comment.createdAt).toLocaleString("id-ID")}
+                      </span>
+                    </div>
+                    <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-600">{comment.body}</p>
+                  </div>
+                ))
+              ) : (
+                <EmptyState title="Belum ada komentar" description="Mulai percakapan dengan teknisi IT Support." />
+              )}
+            </div>
+            <form onSubmit={handleSubmit(onComment)} className="border-t border-slate-200 p-6">
+              <Field label="Tulis komentar" error={errors.body?.message}>
+                <textarea
+                  {...register("body")}
+                  rows={3}
+                  className={`${inputClass} resize-none`}
+                  placeholder="Tulis informasi tambahan untuk teknisi..."
+                />
+              </Field>
+              <div className="mt-3 flex justify-end">
+                <Button type="submit" loading={sending}>
+                  <Send size={15} />
+                  Kirim Komentar
+                </Button>
+              </div>
+            </form>
+          </Card>
+        </div>
+
+        <div className="space-y-6">
+          <Card className="p-5">
+            <h2 className="text-sm font-bold text-slate-950">Target SLA</h2>
+            <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-4">
+              <p className="text-xs text-slate-500">Status Batas Penyelesaian</p>
+              <div className="mt-2">
+                <SlaLabel dueAt={ticket.sla?.resolutionDueAt} status={ticket.status} />
+              </div>
+              {ticket.sla?.resolutionDueAt && (
+                <p className="mt-2 font-mono text-xs text-slate-500 tabular-nums">
+                  {new Date(ticket.sla.resolutionDueAt).toLocaleString("id-ID")}
+                </p>
+              )}
+            </div>
+          </Card>
+
+          <Card className="p-5">
+            <h2 className="text-sm font-bold text-slate-950">Lampiran</h2>
+            {ticket.attachments?.length ? (
+              <div className="mt-3 space-y-2.5">
+                {ticket.attachments.map((attachment) => (
+                  <div key={attachment.id} className="rounded-lg border border-slate-200 bg-slate-50 p-2.5">
+                    {attachment.mimeType.startsWith("image/") && attachment.url && (
+                      <img
+                        src={attachment.url}
+                        alt={attachment.fileName}
+                        referrerPolicy="no-referrer"
+                        className="mb-2 max-h-40 w-full rounded object-cover"
+                      />
+                    )}
+                    <a
+                      href={attachment.url ?? "#"}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex items-center gap-2 text-xs font-semibold text-blue-700 hover:underline"
+                    >
+                      <Paperclip size={14} />
+                      <span className="truncate">{attachment.fileName}</span>
+                    </a>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-3 text-xs text-slate-500">Belum ada lampiran terunggah.</p>
+            )}
+            <div className="mt-4 border-t border-slate-200 pt-4">
+              <label className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-slate-300 px-3 py-2.5 text-xs font-semibold text-slate-600 hover:border-blue-500 hover:text-blue-700">
+                <Upload size={15} />
+                <span className="truncate">{file?.name ?? "Tambah lampiran"}</span>
+                <input
+                  type="file"
+                  accept=".jpg,.jpeg,.png,.webp,.pdf,.txt,.csv,.doc,.docx,.xls,.xlsx"
+                  className="hidden"
+                  onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+                />
+              </label>
+              {file && (
+                <Button className="mt-2 w-full" loading={sending} onClick={upload}>
+                  Unggah Lampiran
+                </Button>
+              )}
+            </div>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
 }
-function Info({ label, value }: { label: string; value: string }) { return <div><p className="text-xs font-semibold uppercase tracking-wide text-slate-400">{label}</p><p className="mt-1 text-sm font-semibold text-slate-800">{value}</p></div>; }
-function formatSla(dueAt: string) { const hours = Math.max(0, Math.round((new Date(dueAt).getTime() - Date.now()) / 3600000)); return hours > 24 ? `${Math.floor(hours / 24)} hari` : `${hours} jam`; }
+
+function Info({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <p className="text-xs font-medium text-slate-500">{label}</p>
+      <p className="mt-1 text-sm font-semibold text-slate-900">{value}</p>
+    </div>
+  );
+}

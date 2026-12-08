@@ -10,17 +10,17 @@
     "web"
   ],
   "scripts": {
-    "dev": "concurrently \"npm run dev --workspace api\" \"npm run dev --workspace web\"",
-    "dev:web": "npm run dev --workspace web",
-    "dev:api": "npm run dev --workspace api",
-    "build": "npm run build --workspace web && npm run build --workspace api",
-    "lint": "npm run lint --workspace web",
-    "typecheck": "npm run typecheck --workspace web && npm run typecheck --workspace api",
-    "db:generate": "npm run db:generate --workspace api",
-    "db:push": "npm run db:push --workspace api",
-    "db:migrate": "npm run db:migrate --workspace api",
-    "db:deploy": "npm run db:deploy --workspace api",
-    "db:seed": "npm run db:seed --workspace api"
+    "dev": "concurrently \"npm run dev --workspace @jagat-satwa/api\" \"npm run dev --workspace @jagat-satwa/web\"",
+    "dev:web": "npm run dev --workspace @jagat-satwa/web",
+    "dev:api": "npm run dev --workspace @jagat-satwa/api",
+    "build": "npm run build --workspace @jagat-satwa/web && npm run build --workspace @jagat-satwa/api",
+    "lint": "npm run lint --workspace @jagat-satwa/web",
+    "typecheck": "npm run typecheck --workspace @jagat-satwa/web && npm run typecheck --workspace @jagat-satwa/api",
+    "db:generate": "npm run db:generate --workspace @jagat-satwa/api",
+    "db:push": "npm run db:push --workspace @jagat-satwa/api",
+    "db:migrate": "npm run db:migrate --workspace @jagat-satwa/api",
+    "db:deploy": "npm run db:deploy --workspace @jagat-satwa/api",
+    "db:seed": "npm run db:seed --workspace @jagat-satwa/api"
   },
   "devDependencies": {
     "concurrently": "^9.2.1",

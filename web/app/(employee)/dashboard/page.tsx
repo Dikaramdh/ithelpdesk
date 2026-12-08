@@ -1,19 +1,161 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Clock3, FilePlus2, LifeBuoy, Search, TicketCheck } from "lucide-react";
+import { ArrowRight, FilePlus2, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import { apiFetch, ApiError } from "../../../lib/api";
 import type { Ticket, User } from "../../../lib/types";
-import { Card, EmptyState, ErrorState, LoadingState, PageTitle, StatusBadge, Button, inputClass } from "../../../components/ui";
+import {
+  Button,
+  Card,
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  PageTitle,
+  SlaLabel,
+  StatusBadge,
+  inputClass,
+} from "../../../components/ui";
 
 export default function DashboardPage() {
-  const [tickets, setTickets] = useState<Ticket[]>([]); const [user, setUser] = useState<User | null>(null); const [loading, setLoading] = useState(true); const [error, setError] = useState("");
-  useEffect(() => { Promise.all([apiFetch<{ data: { tickets: Ticket[] } }>("/api/tickets?mine=true&limit=3"), apiFetch<{ data: { user: User } }>("/api/auth/me")]).then(([ticketResult, userResult]) => { setTickets(ticketResult.data.tickets); setUser(userResult.data.user); }).catch((reason) => setError(reason instanceof ApiError ? reason.message : "Dashboard belum dapat dimuat.")).finally(() => setLoading(false)); }, []);
+  const [tickets, setTickets] = useState<Ticket[]>([]);
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    Promise.all([
+      apiFetch<{ data: { tickets: Ticket[] } }>("/api/tickets?mine=true"),
+      apiFetch<{ data: { user: User } }>("/api/auth/me"),
+    ])
+      .then(([ticketResult, userResult]) => {
+        setTickets(ticketResult.data.tickets);
+        setUser(userResult.data.user);
+      })
+      .catch((reason) =>
+        setError(reason instanceof ApiError ? reason.message : "Dashboard belum dapat dimuat."),
+      )
+      .finally(() => setLoading(false));
+  }, []);
+
   const active = tickets.filter((ticket) => !["RESOLVED", "CLOSED", "CANCELLED"].includes(ticket.status)).length;
   const finished = tickets.filter((ticket) => ["RESOLVED", "CLOSED"].includes(ticket.status)).length;
-  return <div><PageTitle eyebrow="Ringkasan layanan" title={`Selamat datang${user ? `, ${user.name.split(" ")[0]}` : ""}`} description="Pantau permintaan bantuan IT dan temukan solusi secara mandiri." action={<Link href="/tickets/new"><Button><FilePlus2 size={17} />Buat Tiket Baru</Button></Link>} />{error && <ErrorState message={error} />}{loading ? <LoadingState /> : <><div className="grid gap-4 sm:grid-cols-3"><StatCard icon={LifeBuoy} label="Tiket Aktif" value={active} hint="Sedang ditangani" tone="blue" /><StatCard icon={TicketCheck} label="Tiket Selesai" value={finished} hint="Dari tiket terbaru" tone="green" /><StatCard icon={Clock3} label="Menunggu Respons Saya" value={tickets.filter((ticket) => ticket.status === "PENDING").length} hint="Perlu perhatian Anda" tone="amber" /></div><div className="mt-6 grid gap-6 xl:grid-cols-[1fr_360px]"><Card><div className="flex items-center justify-between border-b border-slate-100 px-5 py-4"><div><h2 className="font-bold text-slate-900">Tiket Terbaru</h2><p className="mt-1 text-xs text-slate-500">Tiga permintaan terakhir yang Anda buat</p></div><Link href="/tickets" className="flex items-center gap-1 text-sm font-semibold text-blue-700">Lihat semua <ArrowRight size={15} /></Link></div>{tickets.length === 0 ? <EmptyState title="Belum ada tiket" description="Buat tiket pertama Anda jika membutuhkan bantuan IT." /> : <div className="divide-y divide-slate-100">{tickets.map((ticket) => <Link href={`/tickets/${ticket.id}`} key={ticket.id} className="flex flex-col gap-3 px-5 py-4 transition hover:bg-slate-50 sm:flex-row sm:items-center sm:justify-between"><div className="min-w-0"><p className="text-xs font-bold text-blue-700">{ticket.ticketNumber}</p><h3 className="mt-1 truncate font-semibold text-slate-800">{ticket.title}</h3><p className="mt-1 text-xs text-slate-500">{ticket.category.name} · {new Date(ticket.createdAt).toLocaleDateString("id-ID")}</p></div><div className="flex items-center gap-3"><StatusBadge value={ticket.status} /><SlaRemaining ticket={ticket} /></div></Link>)}</div>}</Card><Card className="h-fit p-5"><div className="mb-4 flex items-center gap-3"><div className="rounded-xl bg-blue-100 p-2.5 text-[#1E3A8A]"><Search size={18} /></div><div><h2 className="font-bold">Knowledge Base</h2><p className="text-xs text-slate-500">Cari solusi sebelum membuat tiket</p></div></div><form action="/knowledge" className="flex gap-2"><input name="q" className={inputClass} placeholder="Contoh: reset password" /><Button type="submit" className="px-3"><Search size={17} /></Button></form><Link href="/knowledge" className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-blue-700">Jelajahi semua artikel <ArrowRight size={15} /></Link></Card></div></>}</div>;
-}
+  const pendingCount = tickets.filter((ticket) => ticket.status === "PENDING").length;
+  const recentTickets = tickets.slice(0, 5);
 
-function StatCard({ icon: Icon, label, value, hint, tone }: { icon: typeof LifeBuoy; label: string; value: number; hint: string; tone: "blue" | "green" | "amber" }) { const styles = { blue: "bg-blue-50 text-blue-700", green: "bg-emerald-50 text-emerald-700", amber: "bg-amber-50 text-amber-700" }; return <Card className="p-5"><div className="flex items-start justify-between"><div><p className="text-sm font-medium text-slate-500">{label}</p><p className="mt-2 text-3xl font-bold text-slate-950">{value}</p><p className="mt-1 text-xs text-slate-400">{hint}</p></div><span className={`rounded-xl p-3 ${styles[tone]}`}><Icon size={21} /></span></div></Card>; }
-function SlaRemaining({ ticket }: { ticket: Ticket }) { if (!ticket.sla) return <span className="text-xs text-slate-400">SLA belum tersedia</span>; const hours = Math.max(0, Math.round((new Date(ticket.sla.resolutionDueAt).getTime() - Date.now()) / 3600000)); return <span className={`whitespace-nowrap text-xs font-semibold ${hours < 4 ? "text-rose-600" : "text-slate-500"}`}>{hours > 24 ? `${Math.floor(hours / 24)} hari` : `${hours} jam`} tersisa</span>; }
+  return (
+    <div>
+      <PageTitle
+        eyebrow="Ringkasan Layanan"
+        title={`Selamat datang${user ? `, ${user.name.split(" ")[0]}` : ""}`}
+        description="Pantau permintaan bantuan IT Anda dan temukan panduan penyelesaian secara mandiri."
+        action={
+          <Link href="/tickets/new">
+            <Button>
+              <FilePlus2 size={16} />
+              Buat Tiket Baru
+            </Button>
+          </Link>
+        }
+      />
+
+      {error && <div className="mb-6"><ErrorState message={error} /></div>}
+
+      {loading ? (
+        <Card><LoadingState rows={4} /></Card>
+      ) : (
+        <>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Card className="p-5">
+              <p className="text-xs font-medium text-slate-500">Tiket Aktif</p>
+              <p className="mt-2 font-mono text-3xl font-bold text-slate-950 tabular-nums">{active}</p>
+              <p className="mt-1 text-xs text-slate-500">Sedang dalam antrean atau ditangani</p>
+            </Card>
+            <Card className="p-5">
+              <p className="text-xs font-medium text-slate-500">Tiket Selesai</p>
+              <p className="mt-2 font-mono text-3xl font-bold text-emerald-700 tabular-nums">{finished}</p>
+              <p className="mt-1 text-xs text-slate-500">Sudah diselesaikan atau ditutup</p>
+            </Card>
+            <Card className="p-5">
+              <p className="text-xs font-medium text-slate-500">Menunggu Respons</p>
+              <p className="mt-2 font-mono text-3xl font-bold text-amber-700 tabular-nums">{pendingCount}</p>
+              <p className="mt-1 text-xs text-slate-500">Memerlukan tindak lanjut</p>
+            </Card>
+          </div>
+
+          <div className="mt-6 grid gap-6 xl:grid-cols-[1fr_340px]">
+            <Card>
+              <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+                <div>
+                  <h2 className="text-sm font-bold text-slate-950">Tiket Terbaru</h2>
+                  <p className="mt-0.5 text-xs text-slate-500">Permintaan terakhir yang Anda ajukan</p>
+                </div>
+                <Link href="/tickets" className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 hover:underline">
+                  Lihat semua
+                  <ArrowRight size={14} />
+                </Link>
+              </div>
+
+              {recentTickets.length === 0 ? (
+                <EmptyState
+                  title="Belum ada tiket"
+                  description="Buat tiket pertama Anda jika membutuhkan bantuan teknis tim IT."
+                  action={
+                    <Link href="/tickets/new">
+                      <Button>Buat Tiket Baru</Button>
+                    </Link>
+                  }
+                />
+              ) : (
+                <div className="divide-y divide-slate-100">
+                  {recentTickets.map((ticket) => (
+                    <Link
+                      href={`/tickets/${ticket.id}`}
+                      key={ticket.id}
+                      className="flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-slate-50 sm:flex-row sm:items-center sm:justify-between"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 text-xs text-slate-500">
+                          <span className="font-mono font-semibold text-blue-700">{ticket.ticketNumber}</span>
+                          <span aria-hidden="true">·</span>
+                          <span>{ticket.category.name}</span>
+                          <span aria-hidden="true">·</span>
+                          <span className="tabular-nums">{new Date(ticket.createdAt).toLocaleDateString("id-ID")}</span>
+                        </div>
+                        <h3 className="mt-1 truncate text-sm font-semibold text-slate-900">{ticket.title}</h3>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-3">
+                        <StatusBadge value={ticket.status} />
+                        <SlaLabel dueAt={ticket.sla?.resolutionDueAt} status={ticket.status} />
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </Card>
+
+            <Card className="h-fit p-5">
+              <h2 className="text-sm font-bold text-slate-950">Knowledge Base</h2>
+              <p className="mt-1 text-xs leading-5 text-slate-500">
+                Cari panduan mandiri sebelum membuat permintaan bantuan baru.
+              </p>
+              <form action="/knowledge" className="mt-4 flex gap-2">
+                <input name="q" className={inputClass} placeholder="Contoh: reset password" />
+                <Button type="submit" className="px-3" aria-label="Cari artikel">
+                  <Search size={16} />
+                </Button>
+              </form>
+              <Link
+                href="/knowledge"
+                className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-blue-700 hover:underline"
+              >
+                Jelajahi semua artikel
+                <ArrowRight size={14} />
+              </Link>
+            </Card>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

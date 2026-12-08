@@ -66,11 +66,17 @@ async function main() {
     [TicketPriority.HIGH, "SLA Tinggi", 60, 480],
     [TicketPriority.CRITICAL, "SLA Kritis", 15, 120],
   ] as const) {
-    await prisma.sLAConfiguration.upsert({
-      where: { priority_categoryId: { priority, categoryId: null } },
-      update: { name, responseMinutes, resolutionMinutes, isActive: true },
-      create: { name, priority, responseMinutes, resolutionMinutes },
-    });
+    const existingSla = await prisma.sLAConfiguration.findFirst({ where: { priority, categoryId: null } });
+    if (existingSla) {
+      await prisma.sLAConfiguration.update({
+        where: { id: existingSla.id },
+        data: { name, responseMinutes, resolutionMinutes, isActive: true },
+      });
+    } else {
+      await prisma.sLAConfiguration.create({
+        data: { name, priority, responseMinutes, resolutionMinutes },
+      });
+    }
   }
 
   await prisma.ticketNumberSequence.upsert({ where: { id: 1 }, update: {}, create: { id: 1, nextValue: 7 } });
@@ -97,13 +103,22 @@ async function main() {
   const knowledgeCategory = await prisma.knowledgeCategory.upsert({ where: { name: "Panduan Dasar" }, update: {}, create: { name: "Panduan Dasar", description: "Panduan umum untuk pengguna layanan IT." } });
   const article = await prisma.knowledgeArticle.upsert({
     where: { slug: "panduan-reset-password-akun" },
-    update: {},
-    create: { title: "Panduan Reset Password Akun", slug: "panduan-reset-password-akun", content: "Gunakan menu Lupa Password. Jika tidak berhasil, buat tiket kategori Akses & Akun.", status: "PUBLISHED", publishedAt: new Date(), categoryId: knowledgeCategory.id, authorId: userByEmail["maya.lestari@jagatsatwa.id"].id },
+    update: { summary: "Langkah mandiri untuk memulihkan akses akun melalui menu Lupa Password atau pengajuan tiket akses." },
+    create: {
+      title: "Panduan Reset Password Akun",
+      slug: "panduan-reset-password-akun",
+      summary: "Langkah mandiri untuk memulihkan akses akun melalui menu Lupa Password atau pengajuan tiket akses.",
+      content: "Gunakan menu Lupa Password. Jika tidak berhasil, buat tiket kategori Akses & Akun.",
+      status: "PUBLISHED",
+      publishedAt: new Date(),
+      categoryId: knowledgeCategory.id,
+      authorId: userByEmail["maya.lestari@jagatsatwa.id"].id,
+    },
   });
   await prisma.knowledgeRevision.upsert({ where: { articleId_version: { articleId: article.id, version: 1 } }, update: {}, create: { articleId: article.id, editorId: userByEmail["maya.lestari@jagatsatwa.id"].id, version: 1, title: article.title, content: article.content } });
 
-  await prisma.asset.upsert({ where: { assetTag: "AST-LAP-0001" }, update: {}, create: { assetTag: "AST-LAP-0001", name: "Laptop Dell Latitude", type: "Laptop", serialNumber: "DL-JSN-0001", status: "ASSIGNED", custodianId: userByEmail["budi.santoso@jagatsatwa.id"].id, departmentId: departmentByCode.DAT.id, location: "Dunia Air Tawar" } });
-  await prisma.asset.upsert({ where: { assetTag: "AST-NET-0001" }, update: {}, create: { assetTag: "AST-NET-0001", name: "Router Operasional", type: "Network Device", serialNumber: "RT-JSN-0001", status: "AVAILABLE", departmentId: departmentByCode.DAT.id, location: "Dunia Air Tawar" } });
+  await prisma.asset.upsert({ where: { assetTag: "AST-LAP-0001" }, update: { warrantyUntil: new Date("2027-08-15") }, create: { assetTag: "AST-LAP-0001", name: "Laptop Dell Latitude", type: "Laptop", serialNumber: "DL-JSN-0001", status: "ASSIGNED", custodianId: userByEmail["budi.santoso@jagatsatwa.id"].id, departmentId: departmentByCode.DAT.id, location: "Dunia Air Tawar", warrantyUntil: new Date("2027-08-15") } });
+  await prisma.asset.upsert({ where: { assetTag: "AST-NET-0001" }, update: { warrantyUntil: new Date("2028-02-01") }, create: { assetTag: "AST-NET-0001", name: "Router Operasional", type: "Network Device", serialNumber: "RT-JSN-0001", status: "AVAILABLE", departmentId: departmentByCode.DAT.id, location: "Dunia Air Tawar", warrantyUntil: new Date("2028-02-01") } });
 
   console.log(`Seed selesai: ${createdUsers.length} pengguna, ${ticketData.length} tiket, 1 artikel knowledge base, 4 SLA, dan 2 aset.`);
 }

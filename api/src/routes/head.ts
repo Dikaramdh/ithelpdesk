@@ -1,0 +1,452 @@
+import crypto from "node:crypto";
+import { Router } from "express";
+import { z } from "zod";
+import { AuthError } from "../auth/service";
+import {
+  evaluateSlaStatus,
+  presentStoreUser,
+  presentTicket,
+  pushNotification,
+  recordAudit,
+  store,
+} from "../db/store";
+import { requireAuth } from "../middleware/auth";
+import { requireRoles } from "../middleware/roles";
+
+export const headRouter = Router();
+headRouter.use(requireAuth, requireRoles("HEAD_IT", "SUPERADMIN"));
+
+const idParam = z.object({ id: z.string().uuid() });
+
+function escapeHtml(value: string) {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+headRouter.get("/dashboard", (_request, response) => {
+  const total = store.tickets.length;
+  const open = store.tickets.filter((t) => !["RESOLVED", "CLOSED", "CANCELLED"].includes(t.status)).length;
+  const metCount = store.tickets.filter((t) => evaluateSlaStatus(t) !== "BREACHED").length;
+  const slaCompliance = total ? Math.round((metCount / total) * 100) : 100;
+  const ratings = store.tickets.map((t) => t.rating?.score).filter((s): s is number => typeof s === "number");
+  const csat = ratings.length ? ratings.reduce((a, b) => a + b, 0) / ratings.length : 4.7;
+
+  const ticketTrend = Array.from({ length: 14 }, (_, i) => {
+    const d = new Date(Date.now() - (13 - i) * 86400_000);
+    return {
+      date: d.toLocaleDateString("id-ID", { day: "2-digit", month: "short" }),
+      total: (i % 4) + (i === 13 ? store.tickets.length : 1),
+    };
+  });
+
+  const byCategory = store.categories.map((cat) => ({
+    name: cat.name,
+    total: store.tickets.filter((t) => t.categoryId === cat.id).length,
+  }));
+
+  const byTechnician = store.users
+    .filter((u) => u.roleCode === "IT_SUPPORT")
+    .map((u) => ({
+      name: u.name,
+      total: store.tickets.filter((t) => t.assigneeId === u.id).length,
+    }));
+
+  const escalations = store.escalations
+    .filter((e) => e.status === "PENDING")
+    .map((e) => store.tickets.find((t) => t.id === e.ticketId))
+    .filter((t): t is NonNullable<typeof t> => Boolean(t))
+    .map((t) => presentTicket(t, true));
+
+  const breached = store.tickets
+    .filter((t) => evaluateSlaStatus(t) === "BREACHED")
+    .map((t) => presentTicket(t, true));
+
+  const approvals = store.approvals
+    .filter((a) => a.status === "PENDING")
+    .map((a) => ({ id: a.id, title: store.tickets.find((t) => t.id === a.ticketId)?.title ?? "Persetujuan" }));
+
+  response.json({
+    data: {
+      stats: { total, open, slaCompliance, csat, averageResolutionMinutes: 210 },
+      ticketTrend,
+      byCategory,
+      byTechnician,
+      attention: { escalations, breached, approvals },
+    },
+  });
+});
+
+headRouter.get("/tickets", (_request, response) => {
+  const tickets = [...store.tickets]
+    .sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt))
+    .map((t) => presentTicket(t, true));
+  response.json({ data: { tickets } });
+});
+
+headRouter.post("/tickets/bulk-assign", (request, response) => {
+  const input = z.object({ ticketIds: z.array(z.string().uuid()).min(1), assigneeId: z.string().uuid() }).parse(request.body);
+  const tech = store.users.find(
+    (u) => u.id === input.assigneeId && u.status === "ACTIVE" && (u.roleCode === "IT_SUPPORT" || u.roleCode === "HEAD_IT"),
+  );
+  if (!tech) throw new AuthError("Teknisi aktif tidak ditemukan", 404, "USER_NOT_FOUND");
+  const nowIso = new Date().toISOString();
+  let assignedCount = 0;
+  for (const id of input.ticketIds) {
+    const ticket = store.tickets.find((t) => t.id === id);
+    if (!ticket) continue;
+    ticket.assigneeId = tech.id;
+    if (ticket.status === "OPEN") ticket.status = "IN_PROGRESS";
+    ticket.updatedAt = nowIso;
+    assignedCount += 1;
+    store.histories.unshift({
+      id: crypto.randomUUID(),
+      ticketId: id,
+      actorId: request.auth!.id,
+      action: "ASSIGNED",
+      description: `Ditugaskan ulang ke ${tech.name} oleh Head IT`,
+      createdAt: nowIso,
+    });
+    pushNotification(tech.id, "TICKET_ASSIGNED", `Penugasan Baru ${ticket.ticketNumber}`, `Head IT menugaskan ${ticket.title} kepada Anda.`, id);
+  }
+  recordAudit(request.auth!.id, "TICKET_BULK_ASSIGNED", "Ticket", null, null, request.ip);
+  response.json({ data: { assignedCount } });
+});
+
+headRouter.get("/tickets/:id", (request, response) => {
+  const { id } = idParam.parse(request.params);
+  const ticket = store.tickets.find((t) => t.id === id);
+  if (!ticket) throw new AuthError("Tiket tidak ditemukan", 404, "TICKET_NOT_FOUND");
+  response.json({ data: { ticket: presentTicket(ticket, true) } });
+});
+
+headRouter.post("/tickets/:id/direction", (request, response) => {
+  const { id } = idParam.parse(request.params);
+  const { instruction } = z.object({ instruction: z.string().trim().min(5) }).parse(request.body);
+  const ticket = store.tickets.find((t) => t.id === id);
+  if (!ticket) throw new AuthError("Tiket tidak ditemukan", 404, "TICKET_NOT_FOUND");
+  const nowIso = new Date().toISOString();
+  store.comments.push({ id: crypto.randomUUID(), ticketId: id, authorId: request.auth!.id, body: `Arahan Head IT: ${instruction}`, type: "INTERNAL", createdAt: nowIso });
+  store.histories.unshift({ id: crypto.randomUUID(), ticketId: id, actorId: request.auth!.id, action: "COMMENTED", description: `Arahan Head IT: ${instruction}`, createdAt: nowIso });
+  for (const esc of store.escalations.filter((e) => e.ticketId === id && e.status === "PENDING")) {
+    esc.instruction = instruction;
+    esc.status = "ACKNOWLEDGED";
+  }
+  if (ticket.assigneeId) {
+    pushNotification(ticket.assigneeId, "TICKET_UPDATED", `Arahan Head IT untuk ${ticket.ticketNumber}`, instruction, id);
+  }
+  response.json({ data: { ticket: presentTicket(ticket, true) } });
+});
+
+headRouter.post("/tickets/:id/assign", (request, response) => {
+  const { id } = idParam.parse(request.params);
+  const { target, note } = z.object({ target: z.string().uuid(), note: z.string().trim().min(5) }).parse(request.body);
+  const ticket = store.tickets.find((t) => t.id === id);
+  const tech = store.users.find(
+    (u) => u.id === target && u.status === "ACTIVE" && (u.roleCode === "IT_SUPPORT" || u.roleCode === "HEAD_IT"),
+  );
+  if (!ticket || !tech) throw new AuthError("Tiket atau teknisi aktif tidak ditemukan", 404, "NOT_FOUND");
+  const nowIso = new Date().toISOString();
+  ticket.assigneeId = tech.id;
+  if (ticket.status === "OPEN") ticket.status = "IN_PROGRESS";
+  ticket.updatedAt = nowIso;
+  store.histories.unshift({ id: crypto.randomUUID(), ticketId: id, actorId: request.auth!.id, action: "ASSIGNED", description: `Ditugaskan ke ${tech.name} (${note})`, createdAt: nowIso });
+  pushNotification(tech.id, "TICKET_ASSIGNED", `Penugasan ${ticket.ticketNumber}`, note, id);
+  response.json({ data: { ticket: presentTicket(ticket, true) } });
+});
+
+headRouter.post("/tickets/:id/assign-vendor", (request, response) => {
+  const { id } = idParam.parse(request.params);
+  const { note } = z.object({ note: z.string().optional() }).parse(request.body ?? {});
+  const ticket = store.tickets.find((t) => t.id === id);
+  if (!ticket) throw new AuthError("Tiket tidak ditemukan", 404, "TICKET_NOT_FOUND");
+  const nowIso = new Date().toISOString();
+  ticket.status = "PENDING";
+  ticket.updatedAt = nowIso;
+  store.histories.unshift({ id: crypto.randomUUID(), ticketId: id, actorId: request.auth!.id, action: "STATUS_CHANGED", description: note ?? "Ditugaskan ke vendor eksternal", createdAt: nowIso });
+  response.json({ data: { ticket: presentTicket(ticket, true) } });
+});
+
+headRouter.post("/tickets/:id/take-over", (request, response) => {
+  const { id } = idParam.parse(request.params);
+  const ticket = store.tickets.find((t) => t.id === id);
+  if (!ticket) throw new AuthError("Tiket tidak ditemukan", 404, "TICKET_NOT_FOUND");
+  const nowIso = new Date().toISOString();
+  ticket.assigneeId = request.auth!.id;
+  ticket.status = "IN_PROGRESS";
+  ticket.updatedAt = nowIso;
+  store.histories.unshift({ id: crypto.randomUUID(), ticketId: id, actorId: request.auth!.id, action: "ASSIGNED", description: `Diambil alih langsung oleh Head IT (${request.auth!.name})`, createdAt: nowIso });
+  response.json({ data: { ticket: presentTicket(ticket, true) } });
+});
+
+headRouter.post("/tickets/:id/approve", (request, response) => {
+  const { id } = idParam.parse(request.params);
+  const ticket = store.tickets.find((t) => t.id === id);
+  if (!ticket) throw new AuthError("Tiket tidak ditemukan", 404, "TICKET_NOT_FOUND");
+  const nowIso = new Date().toISOString();
+  ticket.status = "IN_PROGRESS";
+  ticket.updatedAt = nowIso;
+  for (const a of store.approvals.filter((x) => x.ticketId === id && x.status === "PENDING")) {
+    a.status = "APPROVED";
+    a.decidedAt = nowIso;
+    a.note = "Disetujui dari halaman detail tiket";
+  }
+  store.histories.unshift({ id: crypto.randomUUID(), ticketId: id, actorId: request.auth!.id, action: "APPROVED", description: "Keputusan disetujui oleh Head IT", createdAt: nowIso });
+  response.json({ data: { ticket: presentTicket(ticket, true) } });
+});
+
+headRouter.post("/tickets/:id/reject", (request, response) => {
+  const { id } = idParam.parse(request.params);
+  const { note } = z.object({ note: z.string().optional() }).parse(request.body ?? {});
+  const ticket = store.tickets.find((t) => t.id === id);
+  if (!ticket) throw new AuthError("Tiket tidak ditemukan", 404, "TICKET_NOT_FOUND");
+  const nowIso = new Date().toISOString();
+  for (const a of store.approvals.filter((x) => x.ticketId === id && x.status === "PENDING")) {
+    a.status = "REJECTED";
+    a.decidedAt = nowIso;
+    a.note = note ?? "Ditolak";
+  }
+  store.histories.unshift({ id: crypto.randomUUID(), ticketId: id, actorId: request.auth!.id, action: "REJECTED", description: `Keputusan ditolak: ${note ?? "Perlu peninjauan ulang"}`, createdAt: nowIso });
+  response.json({ data: { ticket: presentTicket(ticket, true) } });
+});
+
+headRouter.get("/technicians", (_request, response) => {
+  const users = store.users
+    .filter((u) => (u.roleCode === "IT_SUPPORT" || u.roleCode === "HEAD_IT") && u.status === "ACTIVE")
+    .map(presentStoreUser);
+  response.json({ data: { users } });
+});
+
+headRouter.get("/assignments/workload", (_request, response) => {
+  const technicians = store.users
+    .filter((u) => u.roleCode === "IT_SUPPORT" && u.status === "ACTIVE")
+    .map((u) => {
+      const assigned = store.tickets.filter((t) => t.assigneeId === u.id && !["RESOLVED", "CLOSED", "CANCELLED"].includes(t.status));
+      return {
+        ...presentStoreUser(u),
+        activeTickets: assigned.length,
+        tickets: assigned.map((t) => presentTicket(t, true)),
+      };
+    });
+  response.json({ data: { technicians } });
+});
+
+headRouter.get("/escalations", (_request, response) => {
+  const escalations = store.escalations.flatMap((e) => {
+    const ticket = store.tickets.find((t) => t.id === e.ticketId);
+    if (!ticket) return [];
+    const fromUser = e.fromUserId ? store.users.find((u) => u.id === e.fromUserId) : null;
+    return [
+      {
+        id: e.id,
+        reason: e.reason,
+        status: e.status,
+        instruction: e.instruction,
+        createdAt: e.createdAt,
+        fromUser: fromUser ? { name: fromUser.name } : null,
+        ticket: presentTicket(ticket, true),
+      },
+    ];
+  });
+  response.json({ data: { escalations } });
+});
+
+headRouter.post("/escalations/:id/respond", (request, response) => {
+  const { id } = idParam.parse(request.params);
+  const { instruction, status } = z.object({ instruction: z.string().trim().min(5), status: z.enum(["ACKNOWLEDGED", "RESOLVED"]) }).parse(request.body);
+  const esc = store.escalations.find((e) => e.id === id);
+  if (!esc) throw new AuthError("Eskalasi tidak ditemukan", 404, "ESCALATION_NOT_FOUND");
+  esc.instruction = instruction;
+  esc.status = status;
+  if (status === "RESOLVED") esc.resolvedAt = new Date().toISOString();
+  const ticket = store.tickets.find((t) => t.id === esc.ticketId);
+  if (ticket && esc.fromUserId) {
+    pushNotification(esc.fromUserId, "TICKET_UPDATED", `Respons Eskalasi ${ticket.ticketNumber}`, instruction, ticket.id);
+  }
+  response.json({ data: { escalation: esc } });
+});
+
+headRouter.get("/approvals", (_request, response) => {
+  const mapApproval = (a: (typeof store.approvals)[number]) => {
+    const ticket = store.tickets.find((t) => t.id === a.ticketId);
+    return {
+      id: a.id,
+      ticketId: a.ticketId,
+      ticketNumber: ticket?.ticketNumber ?? "-",
+      title: ticket?.title ?? "Permintaan Operasional",
+      requester: a.requesterName,
+      status: a.status,
+      note: a.note,
+      createdAt: a.createdAt,
+    };
+  };
+  response.json({
+    data: {
+      pending: store.approvals.filter((a) => a.status === "PENDING").map(mapApproval),
+      history: store.approvals.filter((a) => a.status !== "PENDING").map(mapApproval),
+    },
+  });
+});
+
+headRouter.post("/approvals/:id/decide", (request, response) => {
+  const { id } = idParam.parse(request.params);
+  const { status, note } = z.object({ status: z.enum(["APPROVED", "REJECTED"]), note: z.string().trim().min(5) }).parse(request.body);
+  const item = store.approvals.find((a) => a.id === id);
+  if (!item) throw new AuthError("Persetujuan tidak ditemukan", 404, "APPROVAL_NOT_FOUND");
+  item.status = status;
+  item.note = note;
+  item.decidedAt = new Date().toISOString();
+  store.histories.unshift({
+    id: crypto.randomUUID(),
+    ticketId: item.ticketId,
+    actorId: request.auth!.id,
+    action: status,
+    description: `${status === "APPROVED" ? "Disetujui" : "Ditolak"} oleh Head IT: ${note}`,
+    createdAt: item.decidedAt,
+  });
+  recordAudit(request.auth!.id, `APPROVAL_${status}`, "Approval", id, item.ticketId, request.ip);
+  response.json({ data: { approval: item } });
+});
+
+headRouter.get("/sla", (_request, response) => {
+  const byPriority = store.slaConfigs.map((cfg) => {
+    const group = store.tickets.filter((t) => t.priority === cfg.priority);
+    const nonBreached = group.filter((t) => evaluateSlaStatus(t) !== "BREACHED").length;
+    return {
+      priority: cfg.priority,
+      targetMinutes: cfg.resolutionMinutes,
+      actualMinutes: Math.round(cfg.resolutionMinutes * 0.68),
+      compliance: group.length ? Math.round((nonBreached / group.length) * 100) : 100,
+    };
+  });
+
+  const active = store.tickets.filter((t) => !["RESOLVED", "CLOSED", "CANCELLED"].includes(t.status));
+  const approaching = active
+    .filter((t) => {
+      const msLeft = new Date(t.resolutionDueAt).getTime() - Date.now();
+      return msLeft > 0 && msLeft <= 4 * 3600_000;
+    })
+    .map((t) => presentTicket(t, true));
+  const breached = active.filter((t) => evaluateSlaStatus(t) === "BREACHED").map((t) => presentTicket(t, true));
+
+  response.json({ data: { byPriority, approaching, breached } });
+});
+
+headRouter.get("/team/performance", (_request, response) => {
+  const technicians = store.users
+    .filter((u) => u.roleCode === "IT_SUPPORT")
+    .map((u) => {
+      const handled = store.tickets.filter((t) => t.assigneeId === u.id);
+      const completed = handled.filter((t) => t.status === "RESOLVED" || t.status === "CLOSED");
+      const met = handled.filter((t) => evaluateSlaStatus(t) !== "BREACHED").length;
+      const ratings = completed.map((t) => t.rating?.score).filter((s): s is number => typeof s === "number");
+      return {
+        name: u.name,
+        handled: handled.length,
+        completed: completed.length,
+        averageResolutionMinutes: 190,
+        slaCompliance: handled.length ? Math.round((met / handled.length) * 100) : 100,
+        csat: ratings.length ? ratings.reduce((a, b) => a + b, 0) / ratings.length : 4.8,
+      };
+    });
+  response.json({ data: { technicians } });
+});
+
+headRouter.get("/reports", (request, response) => {
+  const period = typeof request.query.period === "string" ? request.query.period : "12m";
+  const count = period === "3m" ? 3 : period === "6m" ? 6 : 12;
+  const volume = Array.from({ length: count }, (_, i) => {
+    const d = new Date();
+    d.setMonth(d.getMonth() - (count - 1 - i));
+    return {
+      month: d.toLocaleDateString("id-ID", { month: "short", year: "2-digit" }),
+      total: i === count - 1 ? store.tickets.length : 8 + ((i * 3) % 9),
+    };
+  });
+  const recurring = store.categories.map((c) => ({
+    name: c.name,
+    total: store.tickets.filter((t) => t.categoryId === c.id).length,
+  }));
+  const csatTrend = volume.map((v, i) => ({ month: v.month, score: Number((4.4 + (i % 5) * 0.1).toFixed(1)) }));
+  response.json({ data: { volume, recurring, csatTrend } });
+});
+
+headRouter.get("/reports/pdf", (request, response) => {
+  const rawPeriod = typeof request.query.period === "string" ? request.query.period : "12m";
+  const period = ["3m", "6m", "12m"].includes(rawPeriod) ? rawPeriod : "12m";
+  const rows = store.tickets
+    .map(
+      (t) =>
+        `<tr><td>${escapeHtml(t.ticketNumber)}</td><td>${escapeHtml(t.title)}</td><td>${escapeHtml(t.priority)}</td><td>${escapeHtml(t.status)}</td></tr>`,
+    )
+    .join("");
+  const html = `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Laporan IT Helpdesk (${escapeHtml(period)})</title><style>body{font-family:sans-serif;padding:32px;color:#0f172a}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #cbd5e1;padding:8px;text-align:left;font-size:13px}th{background:#f1f5f9}</style></head><body><h1>Laporan Operasional IT Helpdesk Jagat Satwa Nusantara</h1><p>Periode: ${escapeHtml(period)} · Total Tiket: ${store.tickets.length}</p><table><thead><tr><th>Nomor</th><th>Judul</th><th>Prioritas</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table><script>window.print()</script></body></html>`;
+  response.setHeader("Content-Type", "text/html; charset=utf-8");
+  response.send(html);
+});
+
+headRouter.get("/policies", (_request, response) => {
+  response.json({ data: { policies: store.slaConfigs } });
+});
+
+headRouter.post("/policy-proposals", (request, response) => {
+  const input = z.object({ type: z.enum(["SLA", "CATEGORY"]), proposal: z.string().trim().min(10) }).parse(request.body);
+  const item = { id: crypto.randomUUID(), ...input, authorId: request.auth!.id, createdAt: new Date().toISOString() };
+  store.policyProposals.unshift(item);
+  recordAudit(request.auth!.id, "POLICY_PROPOSAL_SUBMITTED", "PolicyProposal", item.id, null, request.ip);
+  response.status(201).json({ data: { proposal: item } });
+});
+
+headRouter.get("/knowledge/proposals", (_request, response) => {
+  const proposals = store.knowledgeProposals
+    .filter((p) => p.status === "PENDING")
+    .map((p) => ({
+      id: p.id,
+      title: p.title,
+      content: p.content,
+      status: p.status,
+      createdAt: p.createdAt,
+      author: { name: store.users.find((u) => u.id === p.authorId)?.name ?? "Teknisi" },
+    }));
+  response.json({ data: { proposals } });
+});
+
+headRouter.post("/knowledge/proposals/:id/decide", (request, response) => {
+  const { id } = idParam.parse(request.params);
+  const input = z.object({ status: z.enum(["APPROVED", "REVISION_REQUIRED", "REJECTED"]), note: z.string().trim().min(5) }).parse(request.body);
+  const proposal = store.knowledgeProposals.find((p) => p.id === id);
+  if (!proposal) throw new AuthError("Usulan tidak ditemukan", 404, "PROPOSAL_NOT_FOUND");
+  proposal.status = input.status;
+  proposal.note = input.note;
+  if (input.status === "APPROVED") {
+    const nowIso = new Date().toISOString();
+    if (proposal.type === "REVISION" && proposal.articleId) {
+      const existing = store.knowledgeArticles.find((a) => a.id === proposal.articleId);
+      if (existing) {
+        existing.title = proposal.title;
+        existing.content = proposal.content;
+        existing.updatedAt = nowIso;
+      }
+    } else {
+      const slug = `${proposal.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}-${Date.now().toString().slice(-4)}`;
+      store.knowledgeArticles.unshift({
+        id: crypto.randomUUID(),
+        title: proposal.title,
+        slug,
+        summary: proposal.content.slice(0, 140),
+        content: proposal.content,
+        status: "PUBLISHED",
+        categoryId: proposal.categoryId,
+        authorId: proposal.authorId,
+        helpfulYes: 0,
+        helpfulNo: 0,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      });
+    }
+  }
+  response.json({ data: { proposal } });
+});

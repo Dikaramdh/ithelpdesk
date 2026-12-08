@@ -117,6 +117,25 @@ enum BackupStatus {
   COMPLETED
   FAILED
 }
+enum KnowledgeProposalType {
+  NEW
+  REVISION
+}
+enum KnowledgeProposalStatus {
+  PENDING
+  APPROVED
+  REVISION_REQUIRED
+  REJECTED
+}
+enum PolicyProposalType {
+  SLA
+  CATEGORY
+}
+enum PolicyProposalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
 
 model Role {
   id String @id @default(uuid()) @db.Uuid
@@ -151,6 +170,7 @@ model User {
   status UserStatus @default(ACTIVE)
   roleId String @db.Uuid
   departmentId String? @db.Uuid
+  notificationPreferences Json @default("{\"ticket\":true,\"comment\":true,\"finished\":true}")
   lastLoginAt DateTime?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -169,13 +189,16 @@ model User {
   approvals Approval[]
   knowledgeArticles KnowledgeArticle[] @relation("ArticleAuthor")
   knowledgeRevisions KnowledgeRevision[]
+  knowledgeProposals KnowledgeProposal[]
   knowledgeFeedback KnowledgeFeedback[]
+  policyProposals PolicyProposal[]
   notifications Notification[]
   assetAssignments Asset[] @relation("AssetCustodian")
   assetHistories AssetHistory[]
   ratings TicketRating[]
   auditLogs AuditLog[]
   refreshTokens RefreshToken[]
+  passwordResetTokens PasswordResetToken[]
   createdRules WorkflowRule[] @relation("WorkflowCreator")
   updatedSettings SystemSetting[] @relation("SettingUpdater")
 }
@@ -356,6 +379,7 @@ model Escalation {
   fromUserId String? @db.Uuid
   toUserId String? @db.Uuid
   reason String @db.Text
+  instruction String? @db.Text
   status EscalationStatus @default(PENDING)
   escalatedAt DateTime @default(now())
   resolvedAt DateTime?
@@ -385,12 +409,14 @@ model KnowledgeCategory {
   description String? @db.Text
   createdAt DateTime @default(now())
   articles KnowledgeArticle[]
+  proposals KnowledgeProposal[]
 }
 
 model KnowledgeArticle {
   id String @id @default(uuid()) @db.Uuid
   title String @db.VarChar(200)
   slug String @unique @db.VarChar(220)
+  summary String? @db.VarChar(400)
   content String @db.Text
   status ArticleStatus @default(DRAFT)
   categoryId String @db.Uuid
@@ -401,6 +427,7 @@ model KnowledgeArticle {
   category KnowledgeCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   author User @relation("ArticleAuthor", fields: [authorId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   revisions KnowledgeRevision[]
+  proposals KnowledgeProposal[]
   feedback KnowledgeFeedback[]
   @@index([status, categoryId])
 }
@@ -456,6 +483,7 @@ model Asset {
   departmentId String? @db.Uuid
   location String? @db.VarChar(150)
   purchaseDate DateTime?
+  warrantyUntil DateTime?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   ticket Ticket? @relation(fields: [ticketId], references: [id], onDelete: SetNull, onUpdate: Cascade)
@@ -584,4 +612,45 @@ model TicketNumberSequence {
   id Int @id @default(1)
   nextValue Int @default(1)
   updatedAt DateTime @updatedAt
+}
+
+model PasswordResetToken {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  tokenHash String @unique @db.VarChar(255)
+  expiresAt DateTime
+  usedAt DateTime?
+  createdAt DateTime @default(now())
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  @@index([userId, expiresAt])
+}
+
+model KnowledgeProposal {
+  id String @id @default(uuid()) @db.Uuid
+  type KnowledgeProposalType
+  articleId String? @db.Uuid
+  title String @db.VarChar(200)
+  content String @db.Text
+  categoryId String @db.Uuid
+  reason String? @db.Text
+  authorId String @db.Uuid
+  status KnowledgeProposalStatus @default(PENDING)
+  note String? @db.Text
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  article KnowledgeArticle? @relation(fields: [articleId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  category KnowledgeCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  author User @relation(fields: [authorId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  @@index([status, createdAt])
+}
+
+model PolicyProposal {
+  id String @id @default(uuid()) @db.Uuid
+  type PolicyProposalType
+  proposal String @db.Text
+  authorId String @db.Uuid
+  status PolicyProposalStatus @default(PENDING)
+  createdAt DateTime @default(now())
+  author User @relation(fields: [authorId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  @@index([status, createdAt])
 }
