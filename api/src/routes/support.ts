@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { Router } from "express";
 import { z } from "zod";
 import { AuthError } from "../auth/service";
+import { prisma } from "../db/prisma";
 import {
   evaluateSlaStatus,
   presentTicket,
@@ -9,7 +10,9 @@ import {
   recordAudit,
   store,
   type Priority,
+  useInMemoryStore,
 } from "../db/store";
+import { formatPrismaTicket } from "./tickets";
 import { requireAuth } from "../middleware/auth";
 import { requireRoles } from "../middleware/roles";
 
@@ -86,8 +89,42 @@ supportRouter.get("/tickets", (request, response) => {
   response.json({ data: { tickets: items.map((t) => presentTicket(t, true)) } });
 });
 
-supportRouter.get("/tickets/:id", (request, response) => {
+supportRouter.get("/tickets/:id", async (request, response) => {
   const { id } = ticketIdParam.parse(request.params);
+
+  if (!useInMemoryStore()) {
+    const ticket = await prisma.ticket.findUnique({
+      where: { id },
+      include: {
+        category: { select: { id: true, name: true } },
+        requester: { select: { id: true, name: true } },
+        assignee: { select: { id: true, name: true } },
+        sla: { select: { responseDueAt: true, resolutionDueAt: true, resolutionStatus: true } },
+        attachments: {
+          select: { id: true, fileName: true, mimeType: true, sizeBytes: true, createdAt: true },
+          orderBy: { createdAt: "asc" },
+        },
+        histories: {
+          select: { id: true, action: true, description: true, createdAt: true, actor: { select: { name: true } } },
+          orderBy: { createdAt: "desc" },
+        },
+        comments: {
+          select: { id: true, body: true, type: true, createdAt: true, author: { select: { name: true } } },
+          orderBy: { createdAt: "asc" },
+        },
+        workLogs: {
+          select: { id: true, minutes: true, description: true, createdAt: true, user: { select: { name: true } } },
+          orderBy: { createdAt: "desc" },
+        },
+        rating: { select: { score: true, comment: true, createdAt: true } },
+      },
+    });
+    if (!ticket) throw new AuthError("Tiket tidak ditemukan", 404, "TICKET_NOT_FOUND");
+    return response.json({
+      data: { ticket: formatPrismaTicket(ticket, "/api/support/tickets") },
+    });
+  }
+
   const ticket = store.tickets.find((t) => t.id === id);
   if (!ticket) throw new AuthError("Tiket tidak ditemukan", 404, "TICKET_NOT_FOUND");
   response.json({ data: { ticket: presentTicket(ticket, true) } });

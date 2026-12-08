@@ -40,7 +40,7 @@ const ratingSchema = z.object({
 
 const ticketIdParam = z.object({ id: z.string().uuid() });
 
-function formatPrismaTicket(
+export function formatPrismaTicket(
   ticket: {
     id: string;
     ticketNumber: string;
