@@ -57,9 +57,11 @@ Buat **satu Vercel Project** dengan root directory repository (folder yang beris
 - `api`: framework Express, source di `api/`.
 - `web`: framework Next.js, source di `web/`.
 
-Public rewrites mengarahkan `/api/*` dan `/health` ke Express; semua path lainnya diarahkan ke Next.js. Express mempertahankan prefix `/api/v1`, sesuai URL yang dipakai frontend. Entrypoint serverless ada di `api/index.ts`; `src/server.ts` hanya untuk server lokal.
+Public rewrites mengarahkan `/api/baru` beserta seluruh subpath-nya, dan `/health`, ke Express; semua path frontend lainnya diarahkan ke Next.js di `/`. API Express menggunakan `/api/baru` sebagai base path. Entrypoint serverless ada di `api/index.ts`; `src/server.ts` hanya untuk server lokal.
 
-Frontend memanggil API melalui URL relatif seperti `/api/v1/auth/me`. Semua pemanggilan antar aplikasi yang ditemukan berasal dari browser dan melewati public rewrite; tidak ada pemanggilan server-to-server, sehingga tidak diperlukan service binding. Jangan isi `NEXT_PUBLIC_API_URL` atau `API_URL` di Vercel. `API_URL` hanya untuk proxy development biasa, bukan binding.
+Gunakan `/health` untuk memeriksa apakah API hidup dan `/api/baru/health` untuk memeriksa kesiapan API sekaligus koneksi database. Endpoint readiness mengembalikan HTTP 200 jika query database berhasil dan HTTP 503 jika database tidak dapat dijangkau.
+
+Frontend tetap berjalan di `/` dan memanggil API melalui URL relatif seperti `/api/baru/auth/me`. Semua pemanggilan antar aplikasi yang ditemukan berasal dari browser dan melewati public rewrite; tidak ada pemanggilan server-to-server, sehingga tidak diperlukan service binding. Jangan isi `NEXT_PUBLIC_API_URL` atau `API_URL` di Vercel. `API_URL` hanya untuk proxy development biasa, bukan binding.
 
 Atur environment variable di Vercel Project untuk environment yang digunakan:
 
