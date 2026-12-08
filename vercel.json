@@ -14,13 +14,13 @@
   },
   "rewrites": [
     {
-      "source": "/api/baru",
+      "source": "/api",
       "destination": {
         "service": "api"
       }
     },
     {
-      "source": "/api/baru/(.*)",
+      "source": "/api/(.*)",
       "destination": {
         "service": "api"
       }
