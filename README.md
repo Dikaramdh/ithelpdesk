@@ -33,9 +33,10 @@ Monorepo dengan dua aplikasi yang dapat dikembangkan dan di-deploy secara terpis
    npm run dev
    ```
 
-Frontend tersedia di http://localhost:3000 dan API di http://localhost:4000. Next.js mem-proxy request `/api/*` ke Express menggunakan `API_URL`; browser tetap berkomunikasi dengan frontend origin sehingga cookie autentikasi dapat digunakan tanpa konfigurasi cross-origin.
+Frontend tersedia di http://localhost:3000 dan API di http://localhost:4000. Saat menjalankan `npm run dev`, Next.js mem-proxy request `/api/*` ke Express memakai `API_URL` dari `.env` (default lokal `http://localhost:4000`). Pada deploy Vercel, routing ditangani oleh Vercel Services, bukan oleh rewrite Next.js.
 
 Perintah terpisah: `npm run dev:web` dan `npm run dev:api`.
+Untuk menguji konfigurasi service dan routing seperti di Vercel, jalankan `npx vercel dev --local` dari root repository.
 
 ## Prisma migrations
 
@@ -49,34 +50,25 @@ Perintah tersebut membuat folder migration baru di `api/prisma/migrations` dan m
 
 Untuk production, gunakan `npm run db:deploy`. Perintah ini hanya menerapkan migration yang sudah tersimpan di repository; ia tidak membuat migration baru. Jalankan sekali dari CI/CD sebelum merilis backend, dengan `DATABASE_URL` environment production. Jangan menjalankan `migrate dev` atau `db push` ke database production, dan jangan menjalankan migration dari setiap serverless function.
 
-## Deploy ke Vercel
+## Deploy ke Vercel Services
 
-Buat **dua Vercel Project** dari repository yang sama. Pastikan root lockfile `package-lock.json` tetap berada di repository root.
+Buat **satu Vercel Project** dengan root directory repository (folder yang berisi `vercel.json`). File tersebut mendefinisikan dua service yang dibangun terpisah:
 
-### Frontend
+- `api`: framework Express, source di `api/`.
+- `web`: framework Next.js, source di `web/`.
 
-- **Root Directory:** `web`
-- **Framework Preset:** Next.js
-- **Build Command:** `npm run build` (atau default Next.js)
-- **Environment Variable:** `API_URL` = URL publik project backend, tanpa trailing slash
-- **Environment Variable:** `NEXT_PUBLIC_API_URL` tidak perlu diisi; request browser menggunakan path relatif dan rewrite Next.js
+Public rewrites mengarahkan `/api/*` dan `/health` ke Express; semua path lainnya diarahkan ke Next.js. Express mempertahankan prefix `/api/v1`, sesuai URL yang dipakai frontend. Entrypoint serverless ada di `api/index.ts`; `src/server.ts` hanya untuk server lokal.
 
-### Backend
+Frontend memanggil API melalui URL relatif seperti `/api/v1/auth/me`. Semua pemanggilan antar aplikasi yang ditemukan berasal dari browser dan melewati public rewrite; tidak ada pemanggilan server-to-server, sehingga tidak diperlukan service binding. Jangan isi `NEXT_PUBLIC_API_URL` atau `API_URL` di Vercel. `API_URL` hanya untuk proxy development biasa, bukan binding.
 
-- **Root Directory:** `api`
-- **Framework Preset:** Express
-- **Build Command:** `npm run build`
-- Entrypoint serverless ada di `api/index.ts`; jangan menjalankan `app.listen()` di entrypoint Vercel. `src/server.ts` hanya untuk menjalankan server lokal.
-- Environment variables wajib:
-  - `DATABASE_URL`: URL PostgreSQL produksi
-  - `JWT_ACCESS_SECRET`: secret acak minimal 32 karakter; jangan gunakan nilai development
-  - `JWT_ISSUER`: issuer JWT yang konsisten, misalnya `jagat-satwa-helpdesk-api`
-  - `FRONTEND_URL`: origin frontend yang diizinkan, misalnya `https://helpdesk.example.com`
-- `FRONTEND_URL` dapat berisi beberapa origin dipisahkan koma jika preview frontend juga perlu akses langsung.
+Atur environment variable di Vercel Project untuk environment yang digunakan:
 
-Set variabel untuk setiap environment Vercel yang digunakan (Production, Preview, dan Development). `API_URL` frontend harus menunjuk ke deployment API yang sesuai dengan environment tersebut. Jangan menaruh secret di `NEXT_PUBLIC_*`.
+- `DATABASE_URL`: URL PostgreSQL untuk environment tersebut
+- `JWT_ACCESS_SECRET`: secret acak minimal 32 karakter
+- `JWT_ISSUER`: issuer JWT, misalnya `jagat-satwa-helpdesk-api`
+- `FRONTEND_URL`: origin deployment frontend yang diizinkan
 
-Migrasi database dijalankan sebagai langkah deployment terkontrol sebelum atau saat merilis backend, bukan dari setiap serverless function. Jalankan `npm run db:deploy` dari workflow yang memiliki akses database produksi.
+Migrasi database dijalankan sebagai langkah deployment terkontrol sebelum merilis backend, bukan dari serverless function. Jalankan `npm run db:deploy` dengan `DATABASE_URL` production. Dokumentasi fitur multi-service Vercel: https://vercel.com/docs/services.
 
 ## Pemeriksaan
 

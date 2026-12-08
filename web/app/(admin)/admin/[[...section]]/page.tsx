@@ -7,7 +7,7 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { apiFetch, ApiError } from "../../../../lib/api";
+import { apiFetch, apiUpload, ApiError } from "../../../../lib/api";
 import type { Asset, User } from "../../../../lib/types";
 import { Button, Card, EmptyState, ErrorState, Field, inputClass, LoadingState, PageTitle, StatusBadge } from "../../../../components/ui";
 
@@ -26,7 +26,180 @@ function Dashboard() { const { data, loading, error } = useAdminData<{ stats: { 
 
 function Stat({ label, value }: { label: string; value: string | number }) { return <Card className="p-5"><p className="text-sm text-slate-500">{label}</p><p className="mt-2 text-2xl font-bold text-[#1E3A8A]">{value}</p></Card>; }
 
-function Users() { const { data, loading, error, load, setError } = useAdminData<{ users: User[]; roles: { code: string; name: string }[]; departments: { id: string; name: string }[] }>("/api/v1/admin/users"); const [query, setQuery] = useState(""); const [modal, setModal] = useState(false); const [selected, setSelected] = useState<User | null>(null); const [busy, setBusy] = useState(false); const [file, setFile] = useState<File | null>(null); const { register, handleSubmit, reset, formState: { errors } } = useForm<Values>({ resolver: zodResolver(userSchema) }); const rows = useMemo(() => data?.users.filter((user) => `${user.name} ${user.email}`.toLowerCase().includes(query.toLowerCase())) ?? [], [data, query]); async function save(value: Values) { setBusy(true); try { await apiFetch(selected ? `/api/v1/admin/users/${selected.id}` : "/api/v1/admin/users", { method: selected ? "PUT" : "POST", body: JSON.stringify(value) }); setModal(false); reset(); await load(); } catch (reason) { setError(reason instanceof ApiError ? reason.message : "Pengguna belum dapat disimpan."); } finally { setBusy(false); } } async function action(id: string, actionName: string) { if (actionName === "delete" && !window.confirm("Hapus pengguna ini? Data audit tetap dipertahankan.")) return; await apiFetch(`/api/v1/admin/users/${id}/${actionName}`, { method: "POST" }).catch((reason) => setError(reason instanceof ApiError ? reason.message : "Aksi pengguna gagal.")); await load(); } async function importCsv() { if (!file) return; const form = new FormData(); form.append("file", file); await fetch(`${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000"}/api/v1/admin/users/import`, { method: "POST", body: form, credentials: "include" }).catch(() => undefined); await load(); } return <Frame title="Manajemen Pengguna" description="Kelola pengguna, peran, status akun, dan pemulihan password." action={<Button onClick={() => { setSelected(null); reset(); setModal(true); }}>Tambah Pengguna</Button>}><LoadingOrError loading={loading} error={error} retry={load} />{data && <Card><div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row"><input value={query} onChange={(event) => setQuery(event.target.value)} className={`${inputClass} flex-1`} placeholder="Cari nama atau email..." /><label className="cursor-pointer rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold">Impor CSV<input type="file" accept=".csv" className="hidden" onChange={(event) => setFile(event.target.files?.[0] ?? null)} /></label>{file && <Button variant="secondary" onClick={importCsv}>Proses Impor</Button>}</div><div className="overflow-x-auto"><table className="w-full min-w-[800px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-5 py-3">Nama</th><th className="px-5 py-3">Email</th><th className="px-5 py-3">Departemen</th><th className="px-5 py-3">Peran</th><th className="px-5 py-3">Status</th><th className="px-5 py-3">Aksi</th></tr></thead><tbody className="divide-y divide-slate-100">{rows.map((user) => <tr key={user.id}><td className="px-5 py-4 font-semibold">{user.name}</td><td className="px-5 py-4">{user.email}</td><td className="px-5 py-4">{user.department?.name ?? "-"}</td><td className="px-5 py-4">{user.role.name}</td><td className="px-5 py-4"><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${user.status === "ACTIVE" ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>{user.status}</span></td><td className="flex gap-2 px-5 py-4"><button onClick={() => { setSelected(user); reset({ name: user.name, email: user.email, employeeNumber: user.employeeNumber, roleCode: user.role.code, departmentId: user.department?.code ?? "" }); setModal(true); }} className="text-xs font-bold text-blue-700">Edit</button><button onClick={() => action(user.id, user.status === "ACTIVE" ? "deactivate" : "activate")} className="text-xs font-bold text-amber-700">{user.status === "ACTIVE" ? "Nonaktifkan" : "Aktifkan"}</button><button onClick={() => action(user.id, "reset-password")} className="text-xs font-bold text-blue-700">Reset</button><button onClick={() => action(user.id, "delete")} className="text-xs font-bold text-rose-600">Hapus</button></td></tr>)}</tbody></table></div></Card>}{modal && <Modal title={selected ? "Edit Pengguna" : "Tambah Pengguna"} onClose={() => setModal(false)}><form onSubmit={handleSubmit(save)} className="space-y-4"><Field label="Nama" error={errors.name?.message}><input {...register("name")} className={inputClass} /></Field><Field label="Email" error={errors.email?.message}><input {...register("email")} className={inputClass} /></Field><Field label="Nomor karyawan"><input {...register("employeeNumber")} className={inputClass} /></Field><Field label="Kode peran"><input {...register("roleCode")} className={inputClass} placeholder="EMPLOYEE / IT_SUPPORT / HEAD_IT / SUPERADMIN" /></Field><Field label="ID departemen"><input {...register("departmentId")} className={inputClass} /></Field><Button type="submit" loading={busy}>Simpan</Button></form></Modal>}</Frame>; }
+function Users() {
+  const { data, loading, error, load, setError } = useAdminData<{
+    users: User[];
+    roles: { code: string; name: string }[];
+    departments: { id: string; name: string }[];
+  }>("/api/v1/admin/users");
+  const [query, setQuery] = useState("");
+  const [modal, setModal] = useState(false);
+  const [selected, setSelected] = useState<User | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [file, setFile] = useState<File | null>(null);
+  const { register, handleSubmit, reset, formState: { errors } } = useForm<Values>({
+    resolver: zodResolver(userSchema),
+  });
+  const rows = useMemo(
+    () => data?.users.filter((user) => `${user.name} ${user.email}`.toLowerCase().includes(query.toLowerCase())) ?? [],
+    [data, query],
+  );
+
+  async function save(value: Values) {
+    setBusy(true);
+    try {
+      await apiFetch(selected ? `/api/v1/admin/users/${selected.id}` : "/api/v1/admin/users", {
+        method: selected ? "PUT" : "POST",
+        body: JSON.stringify(value),
+      });
+      setModal(false);
+      reset();
+      await load();
+    } catch (reason) {
+      setError(reason instanceof ApiError ? reason.message : "Pengguna belum dapat disimpan.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function action(id: string, actionName: string) {
+    if (actionName === "delete" && !window.confirm("Hapus pengguna ini? Data audit tetap dipertahankan.")) return;
+    await apiFetch(`/api/v1/admin/users/${id}/${actionName}`, { method: "POST" }).catch((reason) =>
+      setError(reason instanceof ApiError ? reason.message : "Aksi pengguna gagal."),
+    );
+    await load();
+  }
+
+  async function importCsv() {
+    if (!file) return;
+    const form = new FormData();
+    form.append("file", file);
+    try {
+      await apiUpload<unknown>("/api/v1/admin/users/import", form);
+      setFile(null);
+      await load();
+    } catch (reason) {
+      setError(reason instanceof ApiError ? reason.message : "Impor pengguna gagal.");
+    }
+  }
+
+  return (
+    <Frame
+      title="Manajemen Pengguna"
+      description="Kelola pengguna, peran, status akun, dan pemulihan password."
+      action={
+        <Button onClick={() => { setSelected(null); reset(); setModal(true); }}>
+          Tambah Pengguna
+        </Button>
+      }
+    >
+      <LoadingOrError loading={loading} error={error} retry={load} />
+      {data && (
+        <Card>
+          <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row">
+            <input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              className={`${inputClass} flex-1`}
+              placeholder="Cari nama atau email..."
+            />
+            <label className="cursor-pointer rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold">
+              Impor CSV
+              <input
+                type="file"
+                accept=".csv"
+                className="hidden"
+                onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+              />
+            </label>
+            {file && <Button variant="secondary" onClick={importCsv}>Proses Impor</Button>}
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[800px] text-left text-sm">
+              <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+                <tr>
+                  <th className="px-5 py-3">Nama</th>
+                  <th className="px-5 py-3">Email</th>
+                  <th className="px-5 py-3">Departemen</th>
+                  <th className="px-5 py-3">Peran</th>
+                  <th className="px-5 py-3">Status</th>
+                  <th className="px-5 py-3">Aksi</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {rows.map((user) => (
+                  <tr key={user.id}>
+                    <td className="px-5 py-4 font-semibold">{user.name}</td>
+                    <td className="px-5 py-4">{user.email}</td>
+                    <td className="px-5 py-4">{user.department?.name ?? "-"}</td>
+                    <td className="px-5 py-4">{user.role.name}</td>
+                    <td className="px-5 py-4">
+                      <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${user.status === "ACTIVE" ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>
+                        {user.status}
+                      </span>
+                    </td>
+                    <td className="flex gap-2 px-5 py-4">
+                      <button
+                        onClick={() => {
+                          setSelected(user);
+                          reset({
+                            name: user.name,
+                            email: user.email,
+                            employeeNumber: user.employeeNumber,
+                            roleCode: user.role.code,
+                            departmentId: user.department?.code ?? "",
+                          });
+                          setModal(true);
+                        }}
+                        className="text-xs font-bold text-blue-700"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        onClick={() => action(user.id, user.status === "ACTIVE" ? "deactivate" : "activate")}
+                        className="text-xs font-bold text-amber-700"
+                      >
+                        {user.status === "ACTIVE" ? "Nonaktifkan" : "Aktifkan"}
+                      </button>
+                      <button onClick={() => action(user.id, "reset-password")} className="text-xs font-bold text-blue-700">
+                        Reset
+                      </button>
+                      <button onClick={() => action(user.id, "delete")} className="text-xs font-bold text-rose-600">
+                        Hapus
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
+      {modal && (
+        <Modal title={selected ? "Edit Pengguna" : "Tambah Pengguna"} onClose={() => setModal(false)}>
+          <form onSubmit={handleSubmit(save)} className="space-y-4">
+            <Field label="Nama" error={errors.name?.message}>
+              <input {...register("name")} className={inputClass} />
+            </Field>
+            <Field label="Email" error={errors.email?.message}>
+              <input {...register("email")} className={inputClass} />
+            </Field>
+            <Field label="Nomor karyawan">
+              <input {...register("employeeNumber")} className={inputClass} />
+            </Field>
+            <Field label="Kode peran">
+              <input {...register("roleCode")} className={inputClass} placeholder="EMPLOYEE / IT_SUPPORT / HEAD_IT / SUPERADMIN" />
+            </Field>
+            <Field label="ID departemen">
+              <input {...register("departmentId")} className={inputClass} />
+            </Field>
+            <Button type="submit" loading={busy}>Simpan</Button>
+          </form>
+        </Modal>
+      )}
+    </Frame>
+  );
+}
 
 function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) { return <div className="fixed inset-0 z-50 grid place-items-center bg-slate-950/40 p-4"><div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl"><div className="mb-5 flex items-center justify-between"><h2 className="text-lg font-bold">{title}</h2><button onClick={onClose} className="text-slate-400">×</button></div>{children}</div></div>; }
 

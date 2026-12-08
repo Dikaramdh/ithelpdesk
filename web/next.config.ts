@@ -4,14 +4,12 @@ import type { NextConfig } from "next";
 
 loadEnvConfig(path.resolve(__dirname, ".."));
 
-const apiUrl = (process.env.API_URL ?? "http://localhost:4000").replace(/\/+$/, "");
-
 const nextConfig: NextConfig = {
-  env: {
-    NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL ?? "",
-  },
   reactStrictMode: true,
   async rewrites() {
+    if (process.env.NODE_ENV !== "development") return [];
+
+    const apiUrl = (process.env.API_URL ?? "http://localhost:4000").replace(/\/+$/, "");
     return [
       {
         source: "/api/:path*",
