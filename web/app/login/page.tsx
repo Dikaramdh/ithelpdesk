@@ -1,0 +1,13 @@
+"use client";
+
+import { LockKeyhole, Mail } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { apiFetch, ApiError } from "../../lib/api";
+import { Button, ErrorState, Field, inputClass } from "../../components/ui";
+
+const schema = z.object({ email: z.string().email("Email tidak valid"), password: z.string().min(1, "Password wajib diisi") }); type FormValues = z.infer<typeof schema>;
+ export default function LoginPage() { const router = useRouter(); const [error, setError] = useState(""); const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<FormValues>({ resolver: zodResolver(schema) }); async function submit(values: FormValues) { setError(""); try { const result = await apiFetch<{ data: { user: { role: { code: string } } } }>("/api/v1/auth/login", { method: "POST", body: JSON.stringify(values) }); const destinations: Record<string, string> = { IT_SUPPORT: "/support/dashboard", HEAD_IT: "/head/dashboard", SUPERADMIN: "/admin/dashboard", EMPLOYEE: "/dashboard" }; router.push(destinations[result.data.user.role.code] ?? "/dashboard"); } catch (reason) { setError(reason instanceof ApiError ? reason.message : "Login belum dapat dilakukan."); } } return <main className="grid min-h-screen place-items-center bg-[#f5f7fb] px-4 py-10"><div className="w-full max-w-md"><div className="mb-8 text-center"><div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-[#1E3A8A] text-lg font-black text-white">JS</div><h1 className="mt-4 text-2xl font-bold text-slate-950">Masuk ke IT Helpdesk</h1><p className="mt-2 text-sm text-slate-500">Jagat Satwa Nusantara</p></div><div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">{error && <div className="mb-5"><ErrorState message={error} /></div>}<form onSubmit={handleSubmit(submit)} className="space-y-5"><Field label="Email" error={errors.email?.message}><div className="relative"><Mail size={17} className="absolute left-3 top-3 text-slate-400" /><input {...register("email")} type="email" className={`${inputClass} pl-9`} placeholder="nama@jagatsatwa.id" /></div></Field><Field label="Password" error={errors.password?.message}><div className="relative"><LockKeyhole size={17} className="absolute left-3 top-3 text-slate-400" /><input {...register("password")} type="password" className={`${inputClass} pl-9`} /></div></Field><Button type="submit" loading={isSubmitting} className="w-full">Masuk</Button></form></div><p className="mt-6 text-center text-xs text-slate-400">Gunakan akun yang diberikan oleh administrator sistem.</p></div></main>; }

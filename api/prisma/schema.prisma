@@ -1,0 +1,585 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+}
+enum TicketPriority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  PENDING
+  RESOLVED
+  CLOSED
+  CANCELLED
+}
+enum AssignmentStatus {
+  ASSIGNED
+  ACCEPTED
+  COMPLETED
+  CANCELLED
+}
+enum HistoryAction {
+  CREATED
+  STATUS_CHANGED
+  PRIORITY_CHANGED
+  ASSIGNED
+  UNASSIGNED
+  COMMENTED
+  ATTACHED
+  ESCALATED
+  APPROVED
+  REJECTED
+  RESOLVED
+  CLOSED
+  REOPENED
+}
+enum CommentType {
+  PUBLIC
+  INTERNAL
+}
+enum SlaStatus {
+  RUNNING
+  PAUSED
+  BREACHED
+  MET
+}
+enum BreachType {
+  RESPONSE
+  RESOLUTION
+}
+enum EscalationStatus {
+  PENDING
+  ACKNOWLEDGED
+  RESOLVED
+  CANCELLED
+}
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+enum ArticleStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+enum NotificationType {
+  TICKET_ASSIGNED
+  TICKET_UPDATED
+  TICKET_COMMENT
+  SLA_WARNING
+  SLA_BREACH
+  APPROVAL_REQUIRED
+  SYSTEM
+}
+enum AssetStatus {
+  AVAILABLE
+  ASSIGNED
+  MAINTENANCE
+  RETIRED
+  LOST
+}
+enum AssetHistoryAction {
+  CREATED
+  ASSIGNED
+  UNASSIGNED
+  UPDATED
+  MAINTENANCE
+  RETIRED
+}
+enum WorkflowTrigger {
+  TICKET_CREATED
+  STATUS_CHANGED
+  PRIORITY_CHANGED
+  SLA_BREACHED
+}
+enum WorkflowAction {
+  ASSIGN_CATEGORY
+  ESCALATE
+  NOTIFY
+  SET_PRIORITY
+}
+enum BackupStatus {
+  STARTED
+  COMPLETED
+  FAILED
+}
+
+model Role {
+  id String @id @default(uuid()) @db.Uuid
+  code String @unique @db.VarChar(40)
+  name String @db.VarChar(100)
+  description String? @db.Text
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  users User[]
+}
+
+model Department {
+  id String @id @default(uuid()) @db.Uuid
+  code String @unique @db.VarChar(30)
+  name String @db.VarChar(100)
+  description String? @db.Text
+  isActive Boolean @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  users User[]
+  tickets Ticket[]
+  assets Asset[]
+}
+
+model User {
+  id String @id @default(uuid()) @db.Uuid
+  employeeNumber String @unique @db.VarChar(30)
+  name String @db.VarChar(150)
+  email String @unique @db.VarChar(255)
+  passwordHash String @db.VarChar(255)
+  phone String? @db.VarChar(30)
+  status UserStatus @default(ACTIVE)
+  roleId String @db.Uuid
+  departmentId String? @db.Uuid
+  lastLoginAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  role Role @relation(fields: [roleId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  department Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  requestedTickets Ticket[] @relation("TicketRequester")
+  assignedTickets Ticket[] @relation("TicketAssignee")
+  assignments TicketAssignment[] @relation("AssignmentAssignee")
+  assignmentCreated TicketAssignment[] @relation("AssignmentAssignedBy")
+  histories TicketHistory[]
+  comments TicketComment[]
+  attachments TicketAttachment[]
+  workLogs WorkLog[]
+  escalationsFrom Escalation[] @relation("EscalationFrom")
+  escalationsTo Escalation[] @relation("EscalationTo")
+  approvals Approval[]
+  knowledgeArticles KnowledgeArticle[] @relation("ArticleAuthor")
+  knowledgeRevisions KnowledgeRevision[]
+  knowledgeFeedback KnowledgeFeedback[]
+  notifications Notification[]
+  assetAssignments Asset[] @relation("AssetCustodian")
+  assetHistories AssetHistory[]
+  ratings TicketRating[]
+  auditLogs AuditLog[]
+  refreshTokens RefreshToken[]
+  createdRules WorkflowRule[] @relation("WorkflowCreator")
+  updatedSettings SystemSetting[] @relation("SettingUpdater")
+}
+
+model TicketCategory {
+  id String @id @default(uuid()) @db.Uuid
+  code String @unique @db.VarChar(30)
+  name String @db.VarChar(100)
+  description String? @db.Text
+  isActive Boolean @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  tickets Ticket[]
+  slaConfigs SLAConfiguration[]
+  workflowRules WorkflowRule[]
+}
+
+model Ticket {
+  id String @id @default(uuid()) @db.Uuid
+  ticketNumber String @unique @db.VarChar(30)
+  title String @db.VarChar(200)
+  description String @db.Text
+  status TicketStatus @default(OPEN)
+  priority TicketPriority @default(MEDIUM)
+  requesterId String @db.Uuid
+  assigneeId String? @db.Uuid
+  departmentId String? @db.Uuid
+  categoryId String @db.Uuid
+  resolvedAt DateTime?
+  closedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  requester User @relation("TicketRequester", fields: [requesterId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  assignee User? @relation("TicketAssignee", fields: [assigneeId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  department Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  category TicketCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  assignments TicketAssignment[]
+  histories TicketHistory[]
+  comments TicketComment[]
+  attachments TicketAttachment[]
+  sla TicketSLA?
+  workLogs WorkLog[]
+  escalations Escalation[]
+  approvals Approval[]
+  notifications Notification[]
+  assets Asset[]
+  rating TicketRating?
+  auditLogs AuditLog[]
+  @@index([status, priority])
+  @@index([requesterId, createdAt])
+  @@index([assigneeId, status])
+  @@index([categoryId, status])
+}
+
+model TicketAssignment {
+  id String @id @default(uuid()) @db.Uuid
+  ticketId String @db.Uuid
+  assigneeId String @db.Uuid
+  assignedById String? @db.Uuid
+  status AssignmentStatus @default(ASSIGNED)
+  assignedAt DateTime @default(now())
+  completedAt DateTime?
+  ticket Ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  assignee User @relation("AssignmentAssignee", fields: [assigneeId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  assignedBy User? @relation("AssignmentAssignedBy", fields: [assignedById], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  @@index([ticketId, assignedAt])
+  @@index([assigneeId, status])
+}
+
+model TicketHistory {
+  id String @id @default(uuid()) @db.Uuid
+  ticketId String @db.Uuid
+  actorId String? @db.Uuid
+  action HistoryAction
+  fromValue String? @db.VarChar(100)
+  toValue String? @db.VarChar(100)
+  description String? @db.Text
+  metadata Json?
+  createdAt DateTime @default(now())
+  ticket Ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  @@index([ticketId, createdAt])
+}
+
+model TicketComment {
+  id String @id @default(uuid()) @db.Uuid
+  ticketId String @db.Uuid
+  authorId String? @db.Uuid
+  body String @db.Text
+  type CommentType @default(PUBLIC)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ticket Ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  author User? @relation(fields: [authorId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  @@index([ticketId, createdAt])
+}
+
+model TicketAttachment {
+  id String @id @default(uuid()) @db.Uuid
+  ticketId String @db.Uuid
+  uploadedById String? @db.Uuid
+  fileName String @db.VarChar(255)
+  storageKey String @unique @db.VarChar(500)
+  mimeType String @db.VarChar(100)
+  sizeBytes BigInt
+  createdAt DateTime @default(now())
+  ticket Ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  uploadedBy User? @relation(fields: [uploadedById], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  @@index([ticketId, createdAt])
+}
+
+model TicketSLA {
+  id String @id @default(uuid()) @db.Uuid
+  ticketId String @unique @db.Uuid
+  configurationId String @db.Uuid
+  responseDueAt DateTime
+  resolutionDueAt DateTime
+  firstRespondedAt DateTime?
+  resolvedAt DateTime?
+  responseStatus SlaStatus @default(RUNNING)
+  resolutionStatus SlaStatus @default(RUNNING)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ticket Ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  configuration SLAConfiguration @relation(fields: [configurationId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  breaches SLABreach[]
+  @@index([responseStatus, responseDueAt])
+  @@index([resolutionStatus, resolutionDueAt])
+}
+
+model SLAConfiguration {
+  id String @id @default(uuid()) @db.Uuid
+  name String @db.VarChar(100)
+  priority TicketPriority
+  categoryId String? @db.Uuid
+  responseMinutes Int
+  resolutionMinutes Int
+  isActive Boolean @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  category TicketCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  tickets TicketSLA[]
+  @@unique([priority, categoryId])
+  @@index([isActive, priority])
+}
+
+model SLABreach {
+  id String @id @default(uuid()) @db.Uuid
+  ticketSlaId String @db.Uuid
+  type BreachType
+  breachedAt DateTime @default(now())
+  minutesLate Int?
+  acknowledgedAt DateTime?
+  ticketSla TicketSLA @relation(fields: [ticketSlaId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  @@unique([ticketSlaId, type])
+  @@index([breachedAt, type])
+}
+
+model WorkLog {
+  id String @id @default(uuid()) @db.Uuid
+  ticketId String @db.Uuid
+  userId String @db.Uuid
+  startedAt DateTime
+  endedAt DateTime?
+  minutes Int
+  description String @db.Text
+  createdAt DateTime @default(now())
+  ticket Ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  @@index([ticketId, startedAt])
+}
+
+model Escalation {
+  id String @id @default(uuid()) @db.Uuid
+  ticketId String @db.Uuid
+  fromUserId String? @db.Uuid
+  toUserId String? @db.Uuid
+  reason String @db.Text
+  status EscalationStatus @default(PENDING)
+  escalatedAt DateTime @default(now())
+  resolvedAt DateTime?
+  ticket Ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  fromUser User? @relation("EscalationFrom", fields: [fromUserId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  toUser User? @relation("EscalationTo", fields: [toUserId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  @@index([ticketId, status])
+}
+
+model Approval {
+  id String @id @default(uuid()) @db.Uuid
+  ticketId String @db.Uuid
+  approverId String @db.Uuid
+  status ApprovalStatus @default(PENDING)
+  note String? @db.Text
+  decidedAt DateTime?
+  createdAt DateTime @default(now())
+  ticket Ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  approver User @relation(fields: [approverId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  @@index([approverId, status])
+  @@index([ticketId, status])
+}
+
+model KnowledgeCategory {
+  id String @id @default(uuid()) @db.Uuid
+  name String @unique @db.VarChar(100)
+  description String? @db.Text
+  createdAt DateTime @default(now())
+  articles KnowledgeArticle[]
+}
+
+model KnowledgeArticle {
+  id String @id @default(uuid()) @db.Uuid
+  title String @db.VarChar(200)
+  slug String @unique @db.VarChar(220)
+  content String @db.Text
+  status ArticleStatus @default(DRAFT)
+  categoryId String @db.Uuid
+  authorId String @db.Uuid
+  publishedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  category KnowledgeCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  author User @relation("ArticleAuthor", fields: [authorId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  revisions KnowledgeRevision[]
+  feedback KnowledgeFeedback[]
+  @@index([status, categoryId])
+}
+
+model KnowledgeFeedback {
+  id String @id @default(uuid()) @db.Uuid
+  articleId String @db.Uuid
+  userId String? @db.Uuid
+  helpful Boolean
+  comment String? @db.Text
+  createdAt DateTime @default(now())
+  article KnowledgeArticle @relation(fields: [articleId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  @@unique([articleId, userId])
+}
+
+model KnowledgeRevision {
+  id String @id @default(uuid()) @db.Uuid
+  articleId String @db.Uuid
+  editorId String @db.Uuid
+  version Int
+  title String @db.VarChar(200)
+  content String @db.Text
+  createdAt DateTime @default(now())
+  article KnowledgeArticle @relation(fields: [articleId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  editor User @relation(fields: [editorId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  @@unique([articleId, version])
+}
+
+model Notification {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  ticketId String? @db.Uuid
+  type NotificationType
+  title String @db.VarChar(200)
+  message String @db.Text
+  readAt DateTime?
+  createdAt DateTime @default(now())
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  ticket Ticket? @relation(fields: [ticketId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  @@index([userId, readAt, createdAt])
+}
+
+model Asset {
+  id String @id @default(uuid()) @db.Uuid
+  assetTag String @unique @db.VarChar(50)
+  name String @db.VarChar(150)
+  type String @db.VarChar(80)
+  serialNumber String? @unique @db.VarChar(100)
+  status AssetStatus @default(AVAILABLE)
+  ticketId String? @db.Uuid
+  custodianId String? @db.Uuid
+  departmentId String? @db.Uuid
+  location String? @db.VarChar(150)
+  purchaseDate DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ticket Ticket? @relation(fields: [ticketId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  custodian User? @relation("AssetCustodian", fields: [custodianId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  department Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  histories AssetHistory[]
+  @@index([status, departmentId])
+}
+
+model AssetHistory {
+  id String @id @default(uuid()) @db.Uuid
+  assetId String @db.Uuid
+  actorId String? @db.Uuid
+  action AssetHistoryAction
+  note String? @db.Text
+  createdAt DateTime @default(now())
+  asset Asset @relation(fields: [assetId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  @@index([assetId, createdAt])
+}
+
+model TicketRating {
+  id String @id @default(uuid()) @db.Uuid
+  ticketId String @unique @db.Uuid
+  userId String @db.Uuid
+  score Int
+  comment String? @db.Text
+  createdAt DateTime @default(now())
+  ticket Ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+}
+
+model AuditLog {
+  id String @id @default(uuid()) @db.Uuid
+  actorId String? @db.Uuid
+  ticketId String? @db.Uuid
+  action String @db.VarChar(100)
+  entity String @db.VarChar(80)
+  entityId String? @db.VarChar(100)
+  oldValues Json?
+  newValues Json?
+  ipAddress String? @db.VarChar(45)
+  createdAt DateTime @default(now())
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  ticket Ticket? @relation(fields: [ticketId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  @@index([entity, entityId])
+  @@index([actorId, createdAt])
+}
+
+model WorkflowRule {
+  id String @id @default(uuid()) @db.Uuid
+  name String @unique @db.VarChar(150)
+  trigger WorkflowTrigger
+  action WorkflowAction
+  categoryId String? @db.Uuid
+  priority TicketPriority?
+  configuration Json?
+  isActive Boolean @default(true)
+  createdById String? @db.Uuid
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  category TicketCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  createdBy User? @relation("WorkflowCreator", fields: [createdById], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  @@index([trigger, isActive])
+}
+
+model NotificationTemplate {
+  id String @id @default(uuid()) @db.Uuid
+  code String @unique @db.VarChar(60)
+  name String @db.VarChar(120)
+  subject String @db.VarChar(200)
+  body String @db.Text
+  type NotificationType
+  isActive Boolean @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model SystemSetting {
+  id String @id @default(uuid()) @db.Uuid
+  key String @unique @db.VarChar(100)
+  value Json
+  description String? @db.Text
+  updatedById String? @db.Uuid
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  updatedBy User? @relation("SettingUpdater", fields: [updatedById], references: [id], onDelete: SetNull, onUpdate: Cascade)
+}
+
+model Holiday {
+  id String @id @default(uuid()) @db.Uuid
+  date DateTime @db.Date
+  name String @db.VarChar(150)
+  description String? @db.Text
+  isActive Boolean @default(true)
+  createdAt DateTime @default(now())
+  @@unique([date, name])
+  @@index([date, isActive])
+}
+
+model BackupHistory {
+  id String @id @default(uuid()) @db.Uuid
+  fileName String @unique @db.VarChar(255)
+  storageKey String @unique @db.VarChar(500)
+  sizeBytes BigInt?
+  status BackupStatus
+  startedAt DateTime
+  completedAt DateTime?
+  errorMessage String? @db.Text
+  createdAt DateTime @default(now())
+  @@index([status, startedAt])
+}
+
+model RefreshToken {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  tokenHash String @unique @db.VarChar(255)
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime @default(now())
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  @@index([userId, expiresAt])
+}
+
+model TicketNumberSequence {
+  id Int @id @default(1)
+  nextValue Int @default(1)
+  updatedAt DateTime @updatedAt
+}
