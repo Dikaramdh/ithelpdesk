@@ -12,7 +12,6 @@ export function signAccessToken(payload: Omit<AccessTokenPayload, "type">) {
   const options: SignOptions = {
     expiresIn: env.accessTokenTtl as SignOptions["expiresIn"],
     issuer: env.jwtIssuer,
-    subject: payload.sub,
   };
   return jwt.sign({ ...payload, type: "access" }, env.jwtAccessSecret, options);
 }
