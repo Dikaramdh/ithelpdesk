@@ -75,10 +75,30 @@ supportRouter.get("/dashboard", (request, response) => {
   });
 });
 
-supportRouter.get("/tickets", (request, response) => {
+supportRouter.get("/tickets", async (request, response) => {
   const status = typeof request.query.status === "string" ? request.query.status : undefined;
   const unassigned = request.query.unassigned === "true";
   const mine = request.query.mine === "true";
+
+  if (!useInMemoryStore()) {
+    const tickets = await prisma.ticket.findMany({
+      where: {
+        ...(status ? { status: status as never } : {}),
+        ...(unassigned ? { assigneeId: null } : {}),
+        ...(mine ? { assigneeId: request.auth!.id } : {}),
+      },
+      include: {
+        category: { select: { id: true, name: true } },
+        requester: { select: { id: true, name: true } },
+        assignee: { select: { id: true, name: true } },
+        sla: { select: { responseDueAt: true, resolutionDueAt: true, resolutionStatus: true } },
+        rating: { select: { score: true, comment: true, createdAt: true } },
+      },
+      orderBy: { createdAt: "asc" },
+    });
+
+    return response.json({ data: { tickets: tickets.map((ticket) => formatPrismaTicket(ticket)) } });
+  }
 
   let items = [...store.tickets];
   if (status) items = items.filter((t) => t.status === status);
