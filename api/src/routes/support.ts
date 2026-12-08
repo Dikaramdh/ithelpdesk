@@ -130,8 +130,92 @@ supportRouter.get("/tickets/:id", async (request, response) => {
   response.json({ data: { ticket: presentTicket(ticket, true) } });
 });
 
-supportRouter.post("/tickets/:id/claim", (request, response) => {
+supportRouter.post("/tickets/:id/claim", async (request, response) => {
   const { id } = ticketIdParam.parse(request.params);
+
+  if (!useInMemoryStore()) {
+    const now = new Date();
+    const claimed = await prisma.$transaction(async (tx) => {
+      // Claim hanya boleh dilakukan untuk tiket yang masih berada di antrean.
+      // updateMany membuat operasi ini aman ketika dua teknisi menekan tombol
+      // hampir bersamaan.
+      const result = await tx.ticket.updateMany({
+        where: { id, status: "OPEN", assigneeId: null },
+        data: { assigneeId: request.auth!.id, status: "IN_PROGRESS", updatedAt: now },
+      });
+
+      if (result.count === 0) return null;
+
+      await tx.ticketAssignment.create({
+        data: { ticketId: id, assigneeId: request.auth!.id, assignedById: request.auth!.id },
+      });
+      await tx.ticketSLA.updateMany({
+        where: { ticketId: id, firstRespondedAt: null },
+        data: { firstRespondedAt: now },
+      });
+      await tx.ticketHistory.create({
+        data: {
+          ticketId: id,
+          actorId: request.auth!.id,
+          action: "ASSIGNED",
+          description: `Tiket diambil oleh ${request.auth!.name}`,
+          createdAt: now,
+        },
+      });
+
+      const ticket = await tx.ticket.findUnique({
+        where: { id },
+        select: { ticketNumber: true, requesterId: true, title: true },
+      });
+      if (!ticket) return null;
+
+      await tx.notification.create({
+        data: {
+          userId: ticket.requesterId,
+          ticketId: id,
+          type: "TICKET_ASSIGNED",
+          title: `Tiket ${ticket.ticketNumber} Ditangani`,
+          message: `${request.auth!.name} telah mengambil dan mulai menangani tiket Anda.`,
+        },
+      });
+      await tx.auditLog.create({
+        data: {
+          actorId: request.auth!.id,
+          action: "TICKET_CLAIMED",
+          entity: "Ticket",
+          entityId: id,
+          ticketId: id,
+          ipAddress: request.ip,
+        },
+      });
+
+      return ticket;
+    });
+
+    if (!claimed) {
+      const existing = await prisma.ticket.findUnique({ where: { id }, select: { id: true } });
+      if (!existing) throw new AuthError("Tiket tidak ditemukan", 404, "TICKET_NOT_FOUND");
+      throw new AuthError("Tiket sudah diambil atau tidak lagi tersedia di antrean", 409, "TICKET_ALREADY_CLAIMED");
+    }
+
+    const ticket = await prisma.ticket.findUnique({
+      where: { id },
+      include: {
+        category: { select: { id: true, name: true } },
+        requester: { select: { id: true, name: true } },
+        assignee: { select: { id: true, name: true } },
+        sla: { select: { responseDueAt: true, resolutionDueAt: true, resolutionStatus: true } },
+        attachments: { select: { id: true, fileName: true, mimeType: true, sizeBytes: true, createdAt: true }, orderBy: { createdAt: "asc" } },
+        histories: { select: { id: true, action: true, description: true, createdAt: true, actor: { select: { name: true } } }, orderBy: { createdAt: "desc" } },
+        comments: { select: { id: true, body: true, type: true, createdAt: true, author: { select: { name: true } } }, orderBy: { createdAt: "asc" } },
+        workLogs: { select: { id: true, minutes: true, description: true, createdAt: true, user: { select: { name: true } } }, orderBy: { createdAt: "desc" } },
+        rating: { select: { score: true, comment: true, createdAt: true } },
+      },
+    });
+    if (!ticket) throw new AuthError("Tiket tidak ditemukan", 404, "TICKET_NOT_FOUND");
+    return response.json({ data: { ticket: formatPrismaTicket(ticket, "/api/support/tickets") } });
+  }
+
   const ticket = store.tickets.find((t) => t.id === id);
   if (!ticket) throw new AuthError("Tiket tidak ditemukan", 404, "TICKET_NOT_FOUND");
   if (ticket.status === "CLOSED" || ticket.status === "CANCELLED") {
