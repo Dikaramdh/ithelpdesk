@@ -279,6 +279,8 @@ model TicketAttachment {
   uploadedById String? @db.Uuid
   fileName String @db.VarChar(255)
   storageKey String @unique @db.VarChar(500)
+  cloudinaryResourceType String? @db.VarChar(20)
+  cloudinaryFormat String? @db.VarChar(20)
   mimeType String @db.VarChar(100)
   sizeBytes BigInt
   createdAt DateTime @default(now())

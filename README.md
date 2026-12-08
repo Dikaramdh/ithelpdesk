@@ -13,7 +13,7 @@ Monorepo dengan dua aplikasi yang dapat dikembangkan dan di-deploy secara terpis
 
 ## Pengembangan lokal
 
-1. Salin `.env.example` menjadi `.env` di root repository dan isi `DATABASE_URL` serta `JWT_ACCESS_SECRET`.
+1. Salin `.env.example` menjadi `.env` di root repository dan isi `DATABASE_URL`, `JWT_ACCESS_SECRET`, serta tiga kredensial Cloudinary jika menggunakan upload lampiran.
 2. Instal dependensi dari root:
 
    ```bash
@@ -67,8 +67,17 @@ Atur environment variable di Vercel Project untuk environment yang digunakan:
 - `JWT_ACCESS_SECRET`: secret acak minimal 32 karakter
 - `JWT_ISSUER`: issuer JWT, misalnya `jagat-satwa-helpdesk-api`
 - `FRONTEND_URL`: origin deployment frontend yang diizinkan
+- `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`: kredensial Cloudinary; tambahkan di environment service `api` dan jangan gunakan prefix `NEXT_PUBLIC_`
 
 Migrasi database dijalankan sebagai langkah deployment terkontrol sebelum merilis backend, bukan dari serverless function. Jalankan `npm run db:deploy` dengan `DATABASE_URL` production. Dokumentasi fitur multi-service Vercel: https://vercel.com/docs/services.
+
+## Upload lampiran Cloudinary
+
+Isi `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, dan `CLOUDINARY_API_SECRET` dari Cloudinary Console di `.env` lokal dan environment service `api` pada Vercel. Jangan commit nilai kredensial atau mengekspos API secret ke frontend. Ketiga variabel boleh kosong saat pengembangan fitur lain, tetapi upload akan mengembalikan error konfigurasi sampai nilainya diisi.
+
+Lampiran memakai delivery type `authenticated`; API hanya menerbitkan signed download URL setelah memeriksa autentikasi dan akses ke tiket. URL berlaku 5 menit. File maksimum 10 MB per file, dengan format JPG/JPEG, PNG, WebP, PDF, TXT, CSV, DOC/DOCX, dan XLS/XLSX. Browser mengunggah langsung ke Cloudinary agar file tidak melewati batas ukuran request Vercel Functions; API hanya menandatangani upload dan menyimpan metadata.
+
+Schema `TicketAttachment` memiliki migration tambahan untuk metadata resource type dan format Cloudinary. Terapkan migration ke database development yang aktif dengan `npm run db:migrate`, atau deploy migration tersimpan ke production dengan `npm run db:deploy`.
 
 ## Pemeriksaan
 
