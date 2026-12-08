@@ -2,7 +2,9 @@ import express from "express";
 import { corsMiddleware } from "./middleware/cors";
 import { healthRouter, readinessRouter } from "./routes/health";
 import { authRouter } from "./routes/auth";
+import { notificationRouter } from "./routes/notifications";
 import { supportTicketAttachmentRouter, ticketAttachmentRouter } from "./routes/ticket-attachments";
+import { ticketRouter } from "./routes/tickets";
 import { userRouter } from "./routes/users";
 import { errorHandler } from "./middleware/error-handler";
 
@@ -16,7 +18,9 @@ app.get("/api", (_request, response) => {
 });
 app.use("/api/health", readinessRouter);
 app.use("/api/auth", authRouter);
+app.use("/api/notifications", notificationRouter);
 app.use("/api/users", userRouter);
+app.use("/api/tickets", ticketRouter);
 app.use("/api/tickets", ticketAttachmentRouter);
 app.use("/api/support/tickets", supportTicketAttachmentRouter);
 
