@@ -1,8 +1,10 @@
 import path from "node:path";
 import dotenv from "dotenv";
 
-// Local development keeps one environment file at the workspace root.
-dotenv.config({ path: path.resolve(process.cwd(), "../.env") });
+// Local development keeps one environment file at the workspace root. The API
+// can be started from either the workspace root (npm workspaces) or api/.
+dotenv.config({ path: path.resolve(process.cwd(), ".env") });
+dotenv.config({ path: path.resolve(__dirname, "../../../.env") });
 
 const nodeEnv = process.env.NODE_ENV ?? "development";
 const jwtAccessSecret = process.env.JWT_ACCESS_SECRET;
