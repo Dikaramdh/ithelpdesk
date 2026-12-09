@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { Router } from "express";
 import { z } from "zod";
 import { AuthError } from "../auth/service";
+import { prisma } from "../db/prisma";
 import {
   evaluateSlaStatus,
   presentStoreUser,
@@ -9,7 +10,9 @@ import {
   pushNotification,
   recordAudit,
   store,
+  useInMemoryStore,
 } from "../db/store";
+import { formatPrismaTicket } from "./tickets";
 import { requireAuth } from "../middleware/auth";
 import { requireRoles } from "../middleware/roles";
 
@@ -80,15 +83,53 @@ headRouter.get("/dashboard", (_request, response) => {
   });
 });
 
-headRouter.get("/tickets", (_request, response) => {
+headRouter.get("/tickets", async (_request, response) => {
+  if (!useInMemoryStore()) {
+    const tickets = await prisma.ticket.findMany({
+      include: {
+        category: { select: { id: true, name: true } },
+        requester: { select: { id: true, name: true } },
+        assignee: { select: { id: true, name: true } },
+        sla: { select: { responseDueAt: true, resolutionDueAt: true, resolutionStatus: true } },
+        rating: { select: { score: true, comment: true, createdAt: true } },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+    return response.json({ data: { tickets: tickets.map((ticket) => formatPrismaTicket(ticket)) } });
+  }
+
   const tickets = [...store.tickets]
     .sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt))
     .map((t) => presentTicket(t, true));
   response.json({ data: { tickets } });
 });
 
-headRouter.post("/tickets/bulk-assign", (request, response) => {
+headRouter.post("/tickets/bulk-assign", async (request, response) => {
   const input = z.object({ ticketIds: z.array(z.string().uuid()).min(1), assigneeId: z.string().uuid() }).parse(request.body);
+
+  if (!useInMemoryStore()) {
+    const tech = await prisma.user.findFirst({
+      where: { id: input.assigneeId, status: "ACTIVE", role: { code: { in: ["IT_SUPPORT", "HEAD_IT"] } } },
+      select: { id: true, name: true },
+    });
+    if (!tech) throw new AuthError("Teknisi aktif tidak ditemukan", 404, "USER_NOT_FOUND");
+    const now = new Date();
+    const assignedCount = await prisma.$transaction(async (tx) => {
+      const result = await tx.ticket.updateMany({
+        where: { id: { in: input.ticketIds } },
+        data: { assigneeId: tech.id, status: "IN_PROGRESS", updatedAt: now },
+      });
+      const tickets = await tx.ticket.findMany({ where: { id: { in: input.ticketIds } }, select: { id: true, ticketNumber: true, title: true } });
+      if (tickets.length) {
+        await tx.ticketAssignment.createMany({ data: tickets.map((ticket) => ({ ticketId: ticket.id, assigneeId: tech.id, assignedById: request.auth!.id })) });
+        await tx.ticketHistory.createMany({ data: tickets.map((ticket) => ({ ticketId: ticket.id, actorId: request.auth!.id, action: "ASSIGNED", description: `Ditugaskan ulang ke ${tech.name} oleh Head IT`, createdAt: now })) });
+        await tx.notification.createMany({ data: tickets.map((ticket) => ({ userId: tech.id, ticketId: ticket.id, type: "TICKET_ASSIGNED", title: `Penugasan Baru ${ticket.ticketNumber}`, message: `Head IT menugaskan ${ticket.title} kepada Anda.` })) });
+      }
+      return result.count;
+    });
+    return response.json({ data: { assignedCount } });
+  }
+
   const tech = store.users.find(
     (u) => u.id === input.assigneeId && u.status === "ACTIVE" && (u.roleCode === "IT_SUPPORT" || u.roleCode === "HEAD_IT"),
   );
@@ -116,8 +157,26 @@ headRouter.post("/tickets/bulk-assign", (request, response) => {
   response.json({ data: { assignedCount } });
 });
 
-headRouter.get("/tickets/:id", (request, response) => {
+headRouter.get("/tickets/:id", async (request, response) => {
   const { id } = idParam.parse(request.params);
+  if (!useInMemoryStore()) {
+    const ticket = await prisma.ticket.findUnique({
+      where: { id },
+      include: {
+        category: { select: { id: true, name: true } },
+        requester: { select: { id: true, name: true } },
+        assignee: { select: { id: true, name: true } },
+        sla: { select: { responseDueAt: true, resolutionDueAt: true, resolutionStatus: true } },
+        attachments: { select: { id: true, fileName: true, mimeType: true, sizeBytes: true, createdAt: true }, orderBy: { createdAt: "asc" } },
+        histories: { select: { id: true, action: true, description: true, createdAt: true, actor: { select: { name: true } } }, orderBy: { createdAt: "desc" } },
+        comments: { select: { id: true, body: true, type: true, createdAt: true, author: { select: { name: true } } }, orderBy: { createdAt: "asc" } },
+        workLogs: { select: { id: true, minutes: true, description: true, createdAt: true, user: { select: { name: true } } }, orderBy: { createdAt: "desc" } },
+        rating: { select: { score: true, comment: true, createdAt: true } },
+      },
+    });
+    if (!ticket) throw new AuthError("Tiket tidak ditemukan", 404, "TICKET_NOT_FOUND");
+    return response.json({ data: { ticket: formatPrismaTicket(ticket, "/api/tickets") } });
+  }
   const ticket = store.tickets.find((t) => t.id === id);
   if (!ticket) throw new AuthError("Tiket tidak ditemukan", 404, "TICKET_NOT_FOUND");
   response.json({ data: { ticket: presentTicket(ticket, true) } });
@@ -141,9 +200,32 @@ headRouter.post("/tickets/:id/direction", (request, response) => {
   response.json({ data: { ticket: presentTicket(ticket, true) } });
 });
 
-headRouter.post("/tickets/:id/assign", (request, response) => {
+headRouter.post("/tickets/:id/assign", async (request, response) => {
   const { id } = idParam.parse(request.params);
   const { target, note } = z.object({ target: z.string().uuid(), note: z.string().trim().min(5) }).parse(request.body);
+  if (!useInMemoryStore()) {
+    const tech = await prisma.user.findFirst({
+      where: { id: target, status: "ACTIVE", role: { code: { in: ["IT_SUPPORT", "HEAD_IT"] } } },
+      select: { id: true, name: true },
+    });
+    if (!tech) throw new AuthError("Teknisi aktif tidak ditemukan", 404, "USER_NOT_FOUND");
+    const now = new Date();
+    const updated = await prisma.$transaction(async (tx) => {
+      const ticket = await tx.ticket.findUnique({ where: { id }, select: { id: true, ticketNumber: true, title: true } });
+      if (!ticket) return null;
+      const updatedTicket = await tx.ticket.update({ where: { id }, data: { assigneeId: tech.id, status: "IN_PROGRESS", updatedAt: now } });
+      await tx.ticketAssignment.create({ data: { ticketId: id, assigneeId: tech.id, assignedById: request.auth!.id } });
+      await tx.ticketHistory.create({ data: { ticketId: id, actorId: request.auth!.id, action: "ASSIGNED", description: `Ditugaskan ke ${tech.name} (${note})`, createdAt: now } });
+      await tx.notification.create({ data: { userId: tech.id, ticketId: id, type: "TICKET_ASSIGNED", title: `Penugasan ${ticket.ticketNumber}`, message: note } });
+      return updatedTicket;
+    });
+    if (!updated) throw new AuthError("Tiket tidak ditemukan", 404, "TICKET_NOT_FOUND");
+    const ticket = await prisma.ticket.findUnique({
+      where: { id },
+      include: { category: { select: { id: true, name: true } }, requester: { select: { id: true, name: true } }, assignee: { select: { id: true, name: true } }, sla: { select: { responseDueAt: true, resolutionDueAt: true, resolutionStatus: true } }, rating: { select: { score: true, comment: true, createdAt: true } } },
+    });
+    return response.json({ data: { ticket: formatPrismaTicket(ticket!) } });
+  }
   const ticket = store.tickets.find((t) => t.id === id);
   const tech = store.users.find(
     (u) => u.id === target && u.status === "ACTIVE" && (u.roleCode === "IT_SUPPORT" || u.roleCode === "HEAD_IT"),
@@ -213,14 +295,60 @@ headRouter.post("/tickets/:id/reject", (request, response) => {
   response.json({ data: { ticket: presentTicket(ticket, true) } });
 });
 
-headRouter.get("/technicians", (_request, response) => {
+headRouter.get("/technicians", async (_request, response) => {
+  if (!useInMemoryStore()) {
+    const users = await prisma.user.findMany({
+      where: { status: "ACTIVE", role: { code: { in: ["IT_SUPPORT", "HEAD_IT"] } } },
+      include: { role: true, department: true },
+      orderBy: { name: "asc" },
+    });
+    return response.json({ data: { users: users.map((user) => ({ id: user.id, name: user.name, email: user.email, employeeNumber: user.employeeNumber, phone: user.phone, status: user.status, role: { code: user.role.code, name: user.role.name }, department: user.department ? { id: user.department.id, code: user.department.code, name: user.department.name } : null })) } });
+  }
   const users = store.users
     .filter((u) => (u.roleCode === "IT_SUPPORT" || u.roleCode === "HEAD_IT") && u.status === "ACTIVE")
     .map(presentStoreUser);
   response.json({ data: { users } });
 });
 
-headRouter.get("/assignments/workload", (_request, response) => {
+headRouter.get("/assignments/workload", async (_request, response) => {
+  if (!useInMemoryStore()) {
+    const users = await prisma.user.findMany({
+      where: { status: "ACTIVE", role: { code: "IT_SUPPORT" } },
+      include: {
+        role: true,
+        department: true,
+        assignedTickets: {
+          where: { status: { notIn: ["RESOLVED", "CLOSED", "CANCELLED"] } },
+          include: {
+            category: { select: { id: true, name: true } },
+            requester: { select: { id: true, name: true } },
+            assignee: { select: { id: true, name: true } },
+            sla: { select: { responseDueAt: true, resolutionDueAt: true, resolutionStatus: true } },
+            rating: { select: { score: true, comment: true, createdAt: true } },
+          },
+          orderBy: { updatedAt: "desc" },
+        },
+      },
+      orderBy: { name: "asc" },
+    });
+    return response.json({
+      data: {
+        technicians: users.map((user) => ({
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          employeeNumber: user.employeeNumber,
+          phone: user.phone,
+          status: user.status,
+          role: { code: user.role.code, name: user.role.name },
+          department: user.department ? { id: user.department.id, code: user.department.code, name: user.department.name } : null,
+          activeTickets: user.assignedTickets.length,
+          tickets: user.assignedTickets.map((ticket) => formatPrismaTicket(ticket)),
+        })),
+      },
+    });
+  }
+
   const technicians = store.users
     .filter((u) => u.roleCode === "IT_SUPPORT" && u.status === "ACTIVE")
     .map((u) => {

@@ -258,6 +258,9 @@ ticketRouter.post("/", requireAuth, async (request, response) => {
         ticketId,
       );
     }
+    for (const head of store.users.filter((u) => (u.roleCode === "HEAD_IT" || u.roleCode === "SUPERADMIN") && u.status === "ACTIVE")) {
+      pushNotification(head.id, "TICKET_UPDATED", `Tiket Baru ${ticketNumber}`, `${request.auth!.name} membuat tiket: ${input.title}`, ticketId);
+    }
 
     recordAudit(request.auth!.id, "TICKET_CREATED", "Ticket", ticketId, ticketId, request.ip);
     return response.status(201).json({ data: { ticket: presentTicket(newTicket, false) } });
@@ -322,6 +325,22 @@ ticketRouter.post("/", requireAuth, async (request, response) => {
           userId: s.id,
           ticketId: ticket.id,
           type: input.priority === "CRITICAL" ? "SLA_WARNING" : "TICKET_UPDATED",
+          title: `Tiket Baru ${ticketNumber}`,
+          message: `${request.auth!.name} membuat tiket: ${input.title}`,
+        })),
+      });
+    }
+
+    const heads = await tx.user.findMany({
+      where: { status: "ACTIVE", role: { code: { in: ["HEAD_IT", "SUPERADMIN"] } } },
+      select: { id: true },
+    });
+    if (heads.length > 0) {
+      await tx.notification.createMany({
+        data: heads.map((head) => ({
+          userId: head.id,
+          ticketId: ticket.id,
+          type: "TICKET_UPDATED",
           title: `Tiket Baru ${ticketNumber}`,
           message: `${request.auth!.name} membuat tiket: ${input.title}`,
         })),
