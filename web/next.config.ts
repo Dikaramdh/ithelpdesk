@@ -36,7 +36,11 @@ const nextConfig: NextConfig = {
   async rewrites() {
     if (process.env.NODE_ENV !== "development" && !process.env.API_URL) return [];
 
-    const apiUrl = (process.env.API_URL ?? "http://localhost:4000").replace(/\/+$/, "");
+    // The rewrite adds /api itself. Accept both API_URL=http://localhost:4000
+    // and the commonly used API_URL=http://localhost:4000/api form.
+    const apiUrl = (process.env.API_URL ?? "http://localhost:4000")
+      .replace(/\/+$/, "")
+      .replace(/\/api$/, "");
     return [
       {
         source: "/api/:path*",
