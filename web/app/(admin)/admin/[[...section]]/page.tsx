@@ -1901,7 +1901,7 @@ function Profile() {
       newPassword: z.string().min(8, "Minimal 8 karakter"),
       confirmPassword: z.string(),
     })
-    .refine((value) => value.newPassword === value.confirmPassword, {
+    .refine((value: { newPassword: string; confirmPassword: string }) => value.newPassword === value.confirmPassword, {
       path: ["confirmPassword"],
       message: "Konfirmasi password berbeda",
     });

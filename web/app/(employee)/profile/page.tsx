@@ -24,7 +24,7 @@ const passwordSchema = z
     newPassword: z.string().min(8, "Minimal 8 karakter"),
     confirmPassword: z.string(),
   })
-  .refine((value) => value.newPassword === value.confirmPassword, {
+  .refine((value: { newPassword: string; confirmPassword: string }) => value.newPassword === value.confirmPassword, {
     message: "Konfirmasi password tidak sama",
     path: ["confirmPassword"],
   });
