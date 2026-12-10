@@ -8,8 +8,11 @@ import {
   presentTicket,
   recordAudit,
   store,
+  useInMemoryStore,
   type Priority,
 } from "../db/store";
+import { prisma } from "../db/prisma";
+import { formatPrismaTicket } from "./tickets";
 import { requireAuth } from "../middleware/auth";
 import { requireRoles, type RoleCode } from "../middleware/roles";
 
@@ -46,7 +49,32 @@ adminRouter.get("/dashboard", (_request, response) => {
   });
 });
 
-adminRouter.get("/users", (_request, response) => {
+adminRouter.get("/users", async (_request, response) => {
+  if (!useInMemoryStore()) {
+    const [users, roles, departments] = await Promise.all([
+      prisma.user.findMany({ include: { role: true, department: true }, orderBy: { name: "asc" } }),
+      prisma.role.findMany({ select: { code: true, name: true }, orderBy: { name: "asc" } }),
+      prisma.department.findMany({ select: { id: true, code: true, name: true }, orderBy: { name: "asc" } }),
+    ]);
+    return response.json({
+      data: {
+        users: users.map((user) => ({
+          id: user.id,
+          employeeNumber: user.employeeNumber,
+          name: user.name,
+          email: user.email,
+          phone: user.phone,
+          status: user.status,
+          role: { code: user.role.code, name: user.role.name },
+          department: user.department ? { id: user.department.id, code: user.department.code, name: user.department.name } : null,
+          notificationPreferences: user.notificationPreferences,
+        })),
+        roles,
+        departments,
+      },
+    });
+  }
+
   response.json({
     data: {
       users: store.users.map(presentStoreUser),
@@ -67,6 +95,47 @@ const adminUserSchema = z.object({
 
 adminRouter.post("/users", async (request, response) => {
   const input = adminUserSchema.parse(request.body);
+
+  if (!useInMemoryStore()) {
+    const [role, department, existing] = await Promise.all([
+      prisma.role.findUnique({ where: { code: input.roleCode } }),
+      prisma.department.findUnique({ where: { id: input.departmentId } }),
+      prisma.user.findFirst({ where: { OR: [{ email: input.email }, { employeeNumber: input.employeeNumber }] } }),
+    ]);
+    if (!role) throw new AuthError("Role tidak ditemukan", 400, "INVALID_ROLE");
+    if (!department) throw new AuthError("Departemen tidak ditemukan", 400, "INVALID_DEPARTMENT");
+    if (existing) throw new AuthError("Email atau nomor karyawan sudah terdaftar", 409, "USER_EXISTS");
+
+    const user = await prisma.user.create({
+      data: {
+        name: input.name,
+        email: input.email,
+        employeeNumber: input.employeeNumber,
+        passwordHash: await bcrypt.hash("kudacukey221", 10),
+        phone: input.phone ?? null,
+        roleId: role.id,
+        departmentId: department.id,
+        notificationPreferences: { ticket: true, comment: true, finished: true },
+      },
+      include: { role: true, department: true },
+    });
+    return response.status(201).json({
+      data: {
+        user: {
+          id: user.id,
+          employeeNumber: user.employeeNumber,
+          name: user.name,
+          email: user.email,
+          phone: user.phone,
+          status: user.status,
+          role: { code: user.role.code, name: user.role.name },
+          department: user.department ? { id: user.department.id, code: user.department.code, name: user.department.name } : null,
+          notificationPreferences: user.notificationPreferences,
+        },
+      },
+    });
+  }
+
   if (!store.departments.some((d) => d.id === input.departmentId)) {
     throw new AuthError("Departemen tidak ditemukan", 400, "INVALID_DEPARTMENT");
   }
@@ -200,7 +269,20 @@ adminRouter.put("/permissions", (request, response) => {
   response.json({ data: { matrix: store.permissionMatrix } });
 });
 
-adminRouter.get("/tickets", (_request, response) => {
+adminRouter.get("/tickets", async (_request, response) => {
+  if (!useInMemoryStore()) {
+    const tickets = await prisma.ticket.findMany({
+      include: {
+        category: { select: { id: true, name: true } },
+        requester: { select: { id: true, name: true } },
+        assignee: { select: { id: true, name: true } },
+        sla: { select: { responseDueAt: true, resolutionDueAt: true, resolutionStatus: true } },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+    return response.json({ data: { tickets: tickets.map((ticket) => formatPrismaTicket(ticket)) } });
+  }
+
   response.json({ data: { tickets: store.tickets.map((t) => presentTicket(t, true)) } });
 });
 

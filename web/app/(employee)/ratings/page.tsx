@@ -23,10 +23,10 @@ export default function RatingsPage() {
   const [notice, setNotice] = useState("");
 
   useEffect(() => {
-    void apiFetch<{ data: { tickets: Ticket[] } }>(
-      "/api/tickets?mine=true&status=RESOLVED&unrated=true",
-    )
-      .then((result) => setTickets(result.data.tickets))
+    void apiFetch<{ data: { tickets: Ticket[] } }>("/api/tickets?mine=true&unrated=true")
+      .then((result) =>
+        setTickets(result.data.tickets.filter((ticket) => ["RESOLVED", "CLOSED"].includes(ticket.status))),
+      )
       .catch((reason) =>
         setError(reason instanceof ApiError ? reason.message : "Daftar penilaian belum dapat dimuat."),
       )

@@ -632,9 +632,7 @@ export function LandingExperience() {
           </Link>
 
           <nav className="hidden items-center gap-6 text-sm font-medium text-slate-600 lg:flex">
-            <a href="#peran" className="whitespace-nowrap shrink-0 transition-colors hover:text-slate-950">
-              Peran Pengguna
-            </a>
+
             <a href="#layanan" className="whitespace-nowrap shrink-0 transition-colors hover:text-slate-950">
               Layanan
             </a>

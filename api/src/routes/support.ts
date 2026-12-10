@@ -302,9 +302,43 @@ supportRouter.post("/tickets/:id/comments", (request, response) => {
   response.status(201).json({ data: { comment } });
 });
 
-supportRouter.post("/tickets/:id/update-priority", (request, response) => {
+supportRouter.post("/tickets/:id/update-priority", async (request, response) => {
   const { id } = ticketIdParam.parse(request.params);
   const input = z.object({ value: z.enum(["LOW", "MEDIUM", "HIGH", "CRITICAL"]), reason: z.string().trim().min(5) }).parse(request.body);
+
+  if (!useInMemoryStore()) {
+    const now = new Date();
+    const existing = await prisma.ticket.findUnique({ where: { id }, select: { id: true, priority: true, createdAt: true } });
+    if (!existing) throw new AuthError("Tiket tidak ditemukan", 404, "TICKET_NOT_FOUND");
+    const sla =
+      (await prisma.sLAConfiguration.findFirst({ where: { priority: input.value, isActive: true } })) ??
+      (await prisma.sLAConfiguration.findFirst({ where: { isActive: true } }));
+    const updated = await prisma.$transaction(async (tx) => {
+      const ticket = await tx.ticket.update({ where: { id }, data: { priority: input.value, updatedAt: now } });
+      if (sla) {
+        await tx.ticketSLA.updateMany({
+          where: { ticketId: id },
+          data: {
+            responseDueAt: new Date(existing.createdAt.getTime() + sla.responseMinutes * 60_000),
+            resolutionDueAt: new Date(existing.createdAt.getTime() + sla.resolutionMinutes * 60_000),
+            updatedAt: now,
+          },
+        });
+      }
+      await tx.ticketHistory.create({
+        data: {
+          ticketId: id,
+          actorId: request.auth!.id,
+          action: "PRIORITY_CHANGED",
+          description: `Prioritas diubah dari ${existing.priority} ke ${input.value} (${input.reason})`,
+          createdAt: now,
+        },
+      });
+      return ticket;
+    });
+    return response.json({ data: { ticket: updated } });
+  }
+
   const ticket = store.tickets.find((t) => t.id === id);
   if (!ticket) throw new AuthError("Tiket tidak ditemukan", 404, "TICKET_NOT_FOUND");
   const prev = ticket.priority;
@@ -328,9 +362,34 @@ supportRouter.post("/tickets/:id/update-priority", (request, response) => {
   response.json({ data: { ticket: presentTicket(ticket, true) } });
 });
 
-supportRouter.post("/tickets/:id/update-category", (request, response) => {
+supportRouter.post("/tickets/:id/update-category", async (request, response) => {
   const { id } = ticketIdParam.parse(request.params);
   const input = z.object({ value: z.string().uuid(), reason: z.string().trim().min(5) }).parse(request.body);
+
+  if (!useInMemoryStore()) {
+    const [ticket, category] = await Promise.all([
+      prisma.ticket.findUnique({ where: { id }, select: { id: true, category: { select: { name: true } } } }),
+      prisma.ticketCategory.findFirst({ where: { id: input.value, isActive: true }, select: { id: true, name: true } }),
+    ]);
+    if (!ticket) throw new AuthError("Tiket tidak ditemukan", 404, "TICKET_NOT_FOUND");
+    if (!category) throw new AuthError("Kategori tidak ditemukan", 400, "INVALID_CATEGORY");
+    const now = new Date();
+    const updated = await prisma.$transaction(async (tx) => {
+      const result = await tx.ticket.update({ where: { id }, data: { categoryId: category.id, updatedAt: now } });
+      await tx.ticketHistory.create({
+        data: {
+          ticketId: id,
+          actorId: request.auth!.id,
+          action: "STATUS_CHANGED",
+          description: `Kategori diubah dari ${ticket.category.name} ke ${category.name} (${input.reason})`,
+          createdAt: now,
+        },
+      });
+      return result;
+    });
+    return response.json({ data: { ticket: updated } });
+  }
+
   const ticket = store.tickets.find((t) => t.id === id);
   if (!ticket) throw new AuthError("Tiket tidak ditemukan", 404, "TICKET_NOT_FOUND");
   const category = store.categories.find((c) => c.id === input.value);
@@ -348,9 +407,44 @@ supportRouter.post("/tickets/:id/update-category", (request, response) => {
   response.json({ data: { ticket: presentTicket(ticket, true) } });
 });
 
-supportRouter.post("/tickets/:id/work-logs", (request, response) => {
+supportRouter.post("/tickets/:id/work-logs", async (request, response) => {
   const { id } = ticketIdParam.parse(request.params);
   const input = z.object({ minutes: z.coerce.number().int().min(1).max(1440), description: z.string().trim().min(5).max(1000) }).parse(request.body);
+
+  if (!useInMemoryStore()) {
+    const ticket = await prisma.ticket.findUnique({ where: { id }, select: { id: true, status: true } });
+    if (!ticket) throw new AuthError("Tiket tidak ditemukan", 404, "TICKET_NOT_FOUND");
+    if (ticket.status === "CANCELLED") {
+      throw new AuthError("Tidak dapat mencatat waktu kerja pada tiket yang dibatalkan", 400, "INVALID_TICKET_STATUS");
+    }
+    const now = new Date();
+    const log = await prisma.$transaction(async (tx) => {
+      const created = await tx.workLog.create({
+        data: {
+          ticketId: id,
+          userId: request.auth!.id,
+          startedAt: now,
+          endedAt: new Date(now.getTime() + input.minutes * 60_000),
+          minutes: input.minutes,
+          description: input.description,
+          createdAt: now,
+        },
+      });
+      await tx.ticket.update({ where: { id }, data: { updatedAt: now } });
+      await tx.ticketHistory.create({
+        data: {
+          ticketId: id,
+          actorId: request.auth!.id,
+          action: "COMMENTED",
+          description: `Mencatat waktu kerja ${input.minutes} menit: ${input.description}`,
+          createdAt: now,
+        },
+      });
+      return created;
+    });
+    return response.status(201).json({ data: { workLog: log } });
+  }
+
   const ticket = store.tickets.find((t) => t.id === id);
   if (!ticket) throw new AuthError("Tiket tidak ditemukan", 404, "TICKET_NOT_FOUND");
   if (ticket.status === "CANCELLED") {
@@ -371,9 +465,59 @@ supportRouter.post("/tickets/:id/work-logs", (request, response) => {
   response.status(201).json({ data: { workLog: log } });
 });
 
-supportRouter.post("/tickets/:id/escalate", (request, response) => {
+supportRouter.post("/tickets/:id/escalate", async (request, response) => {
   const { id } = ticketIdParam.parse(request.params);
   const input = z.object({ reason: z.string().trim().min(10) }).parse(request.body);
+
+  if (!useInMemoryStore()) {
+    const now = new Date();
+    const escalation = await prisma.$transaction(async (tx) => {
+      const ticket = await tx.ticket.findUnique({
+        where: { id },
+        select: { id: true, ticketNumber: true, title: true, requesterId: true },
+      });
+      if (!ticket) throw new AuthError("Tiket tidak ditemukan", 404, "TICKET_NOT_FOUND");
+
+      const head = await tx.user.findFirst({
+        where: { status: "ACTIVE", role: { code: "HEAD_IT" } },
+        select: { id: true },
+      });
+      const created = await tx.escalation.create({
+        data: {
+          ticketId: id,
+          fromUserId: request.auth!.id,
+          toUserId: head?.id ?? null,
+          reason: input.reason,
+          status: "PENDING",
+          escalatedAt: now,
+        },
+      });
+      await tx.ticket.update({ where: { id }, data: { status: "PENDING", updatedAt: now } });
+      await tx.ticketHistory.create({
+        data: {
+          ticketId: id,
+          actorId: request.auth!.id,
+          action: "ESCALATED",
+          description: `Dieskalasikan ke Head IT: ${input.reason}`,
+          createdAt: now,
+        },
+      });
+      if (head) {
+        await tx.notification.create({
+          data: {
+            userId: head.id,
+            ticketId: id,
+            type: "APPROVAL_REQUIRED",
+            title: `Eskalasi Tiket ${ticket.ticketNumber}`,
+            message: `${request.auth!.name}: ${input.reason}`,
+          },
+        });
+      }
+      return created;
+    });
+    return response.status(201).json({ data: { escalation } });
+  }
+
   const ticket = store.tickets.find((t) => t.id === id);
   if (!ticket) throw new AuthError("Tiket tidak ditemukan", 404, "TICKET_NOT_FOUND");
   const head = store.users.find((u) => u.roleCode === "HEAD_IT");
@@ -407,9 +551,62 @@ supportRouter.post("/tickets/:id/escalate", (request, response) => {
   response.status(201).json({ data: { escalation } });
 });
 
-supportRouter.post("/tickets/:id/resolve", (request, response) => {
+supportRouter.post("/tickets/:id/resolve", async (request, response) => {
   const { id } = ticketIdParam.parse(request.params);
   const input = z.object({ solution: z.string().trim().min(10).max(3000) }).parse(request.body);
+
+  if (!useInMemoryStore()) {
+    const now = new Date();
+    const ticket = await prisma.$transaction(async (tx) => {
+      const existing = await tx.ticket.findUnique({
+        where: { id },
+        select: { id: true, ticketNumber: true, title: true, requesterId: true, status: true },
+      });
+      if (!existing) throw new AuthError("Tiket tidak ditemukan", 404, "TICKET_NOT_FOUND");
+      if (existing.status === "CANCELLED") {
+        throw new AuthError("Tiket yang dibatalkan tidak dapat diselesaikan", 400, "INVALID_TICKET_STATUS");
+      }
+
+      const updated = await tx.ticket.update({
+        where: { id },
+        data: { status: "RESOLVED", resolvedAt: now, updatedAt: now },
+      });
+      await tx.ticketSLA.updateMany({
+        where: { ticketId: id },
+        data: { resolvedAt: now, resolutionStatus: "MET", updatedAt: now },
+      });
+      await tx.ticketComment.create({
+        data: {
+          ticketId: id,
+          authorId: request.auth!.id,
+          body: `Solusi penyelesaian: ${input.solution}`,
+          type: "PUBLIC",
+          createdAt: now,
+        },
+      });
+      await tx.ticketHistory.create({
+        data: {
+          ticketId: id,
+          actorId: request.auth!.id,
+          action: "RESOLVED",
+          description: `Tiket diselesaikan: ${input.solution}`,
+          createdAt: now,
+        },
+      });
+      await tx.notification.create({
+        data: {
+          userId: existing.requesterId,
+          ticketId: id,
+          type: "TICKET_UPDATED",
+          title: `Tiket ${existing.ticketNumber} Selesai`,
+          message: `${request.auth!.name} telah menyelesaikan tiket Anda. Mohon konfirmasi dan berikan penilaian.`,
+        },
+      });
+      return updated;
+    });
+    return response.json({ data: { ticket } });
+  }
+
   const ticket = store.tickets.find((t) => t.id === id);
   if (!ticket) throw new AuthError("Tiket tidak ditemukan", 404, "TICKET_NOT_FOUND");
   if (ticket.status === "CANCELLED") {
@@ -466,7 +663,37 @@ supportRouter.post("/tickets/:id/knowledge-suggestion", (request, response) => {
   response.status(201).json({ data: { proposal } });
 });
 
-supportRouter.get("/escalations", (request, response) => {
+supportRouter.get("/escalations", async (request, response) => {
+  if (!useInMemoryStore()) {
+    const where = request.auth!.role.code === "IT_SUPPORT" ? { fromUserId: request.auth!.id } : {};
+    const items = await prisma.escalation.findMany({
+      where,
+      include: {
+        ticket: {
+          include: {
+            category: { select: { id: true, name: true } },
+            requester: { select: { id: true, name: true } },
+            assignee: { select: { id: true, name: true } },
+            sla: { select: { responseDueAt: true, resolutionDueAt: true, resolutionStatus: true } },
+          },
+        },
+      },
+      orderBy: { escalatedAt: "desc" },
+    });
+    return response.json({
+      data: {
+        escalations: items.map((item) => ({
+          id: item.id,
+          reason: item.reason,
+          status: item.status,
+          instruction: item.instruction,
+          createdAt: item.escalatedAt.toISOString(),
+          ticket: formatPrismaTicket(item.ticket),
+        })),
+      },
+    });
+  }
+
   const items = store.escalations
     .filter((e) => e.fromUserId === request.auth!.id || request.auth!.role.code !== "IT_SUPPORT")
     .flatMap((e) => {
@@ -506,7 +733,51 @@ supportRouter.get("/assets", (request, response) => {
   response.json({ data: { assets: items } });
 });
 
-supportRouter.get("/reports/me", (request, response) => {
+supportRouter.get("/reports/me", async (request, response) => {
+  if (!useInMemoryStore()) {
+    const tickets = await prisma.ticket.findMany({
+      where: { assigneeId: request.auth!.id },
+      select: {
+        status: true,
+        createdAt: true,
+        resolvedAt: true,
+        sla: { select: { resolutionStatus: true } },
+        rating: { select: { score: true } },
+      },
+    });
+    const completedTickets = tickets.filter((ticket) => ticket.status === "RESOLVED" || ticket.status === "CLOSED");
+    const metSla = completedTickets.filter((ticket) => ticket.sla?.resolutionStatus === "MET").length;
+    const ratings = completedTickets.map((ticket) => ticket.rating?.score).filter((score): score is number => typeof score === "number");
+    const resolutionTimes = completedTickets
+      .filter((ticket): ticket is typeof ticket & { resolvedAt: Date } => Boolean(ticket.resolvedAt))
+      .map((ticket) => (ticket.resolvedAt.getTime() - ticket.createdAt.getTime()) / 60_000);
+    const averageResolutionMinutes = resolutionTimes.length
+      ? Math.round(resolutionTimes.reduce((total, minutes) => total + minutes, 0) / resolutionTimes.length)
+      : 185;
+    const csat = ratings.length ? ratings.reduce((a, b) => a + b, 0) / ratings.length : 4.8;
+    const performance = Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(Date.now() - (6 - i) * 86400_000);
+      const dayStart = new Date(d);
+      dayStart.setHours(0, 0, 0, 0);
+      const dayEnd = new Date(dayStart.getTime() + 86400_000);
+      return {
+        date: d.toLocaleDateString("id-ID", { day: "2-digit", month: "short" }),
+        completed: completedTickets.filter((ticket) => ticket.resolvedAt && ticket.resolvedAt >= dayStart && ticket.resolvedAt < dayEnd).length,
+        minutes: 45 + i * 15,
+      };
+    });
+
+    return response.json({
+      data: {
+        completed: completedTickets.length,
+        averageResolutionMinutes,
+        slaCompliance: completedTickets.length ? Math.round((metSla / completedTickets.length) * 100) : 100,
+        csat,
+        performance,
+      },
+    });
+  }
+
   const mine = store.tickets.filter((t) => t.assigneeId === request.auth!.id);
   const completedTickets = mine.filter((t) => t.status === "RESOLVED" || t.status === "CLOSED");
   const metSla = completedTickets.filter((t) => evaluateSlaStatus(t) === "MET").length;
