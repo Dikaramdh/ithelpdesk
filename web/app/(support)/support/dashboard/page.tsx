@@ -56,8 +56,8 @@ export default function SupportDashboard() {
         data && (
           <>
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              <Metric icon={Inbox} label="Tiket Baru di Antrean" value={data.stats.newQueue} tone="blue" />
-              <Metric icon={UserRound} label="Sedang Saya Tangani" value={data.stats.mine} tone="indigo" />
+              <Metric icon={Inbox} label="Tiket Baru di Antrean" value={data.stats.newQueue} tone="mahogany" />
+              <Metric icon={UserRound} label="Sedang Saya Tangani" value={data.stats.mine} tone="ochre" />
               <Metric icon={Clock3} label="Mendekati Batas SLA" value={data.stats.nearSla} tone="amber" />
               <Metric icon={TicketCheck} label="Selesai Hari Ini" value={data.stats.completedToday} tone="emerald" />
             </div>
@@ -69,7 +69,7 @@ export default function SupportDashboard() {
                     <h2 className="text-base font-bold text-slate-900">Tiket Prioritas Hari Ini</h2>
                     <p className="mt-0.5 text-xs text-slate-500">Diurutkan berdasarkan sisa batas SLA tersingkat</p>
                   </div>
-                  <Link href="/support/tickets" className="text-sm font-semibold text-blue-800 hover:underline">
+                  <Link href="/support/tickets" className="text-sm font-semibold text-[#7A332A] hover:underline">
                     Lihat semua
                   </Link>
                 </div>
@@ -84,7 +84,7 @@ export default function SupportDashboard() {
                         className="flex items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-slate-50/80"
                       >
                         <div className="min-w-0">
-                          <p className="font-mono text-xs font-semibold text-blue-800">{ticket.ticketNumber}</p>
+                          <p className="font-mono text-xs font-semibold text-[#7A332A]">{ticket.ticketNumber}</p>
                           <p className="mt-1 truncate text-sm font-semibold text-slate-900">{ticket.title}</p>
                           <p className="mt-1 text-xs text-slate-500">
                             {ticket.requester?.name ?? "Pelapor"} · {ticket.category.name}
@@ -108,11 +108,11 @@ export default function SupportDashboard() {
                 <div className="h-64">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={data.workload}>
-                      <CartesianGrid vertical={false} stroke="#e2e8f0" />
-                      <XAxis dataKey="date" tick={{ fontSize: 11, fill: "#64748b" }} tickLine={false} axisLine={false} />
-                      <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "#64748b" }} tickLine={false} axisLine={false} />
+                      <CartesianGrid vertical={false} stroke="#e7e5e4" />
+                      <XAxis dataKey="date" tick={{ fontSize: 11, fill: "#78716c" }} tickLine={false} axisLine={false} />
+                      <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "#78716c" }} tickLine={false} axisLine={false} />
                       <Tooltip />
-                      <Bar dataKey="completed" name="Selesai" fill="#1E3A8A" radius={[6, 6, 0, 0]} />
+                      <Bar dataKey="completed" name="Selesai" fill="#6B2D26" radius={[6, 6, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -134,11 +134,11 @@ function Metric({
   icon: typeof Inbox;
   label: string;
   value: number;
-  tone: "blue" | "indigo" | "amber" | "emerald";
+  tone: "mahogany" | "ochre" | "amber" | "emerald";
 }) {
   const colors = {
-    blue: "border-blue-100 bg-blue-50 text-blue-700",
-    indigo: "border-indigo-100 bg-indigo-50 text-indigo-700",
+    mahogany: "border-[#E8CFC9] bg-[#FBF4F2] text-[#6B2D26]",
+    ochre: "border-orange-200 bg-orange-50 text-[#B45309]",
     amber: "border-amber-100 bg-amber-50 text-amber-700",
     emerald: "border-emerald-100 bg-emerald-50 text-emerald-700",
   };

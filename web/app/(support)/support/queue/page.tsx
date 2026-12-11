@@ -159,7 +159,7 @@ export default function SupportQueue() {
                       <td className="px-5 py-4">
                         <Link
                           href={`/support/tickets/${ticket.id}`}
-                          className="font-mono text-xs font-semibold text-blue-800 hover:underline"
+                          className="font-mono text-xs font-semibold text-[#7A332A] hover:underline"
                         >
                           {ticket.ticketNumber}
                         </Link>

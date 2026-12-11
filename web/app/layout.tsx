@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="id">
-      <body className="font-sans antialiased bg-[#F8FAFC] text-slate-900">{children}</body>
+      <body className="font-sans antialiased bg-[#FAF8F5] text-stone-900">{children}</body>
     </html>
   );
 }

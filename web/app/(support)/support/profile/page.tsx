@@ -112,7 +112,7 @@ export default function SupportProfile() {
       <div className="grid gap-6 lg:grid-cols-2">
         <Card className="p-6">
           <div className="flex items-center gap-4 border-b border-slate-100 pb-6">
-            <span className="grid h-14 w-14 place-items-center rounded-xl bg-blue-100 text-xl font-bold text-[#1E3A8A]">
+            <span className="grid h-14 w-14 place-items-center rounded-xl bg-[#6B2D26]/10 text-xl font-bold text-[#6B2D26]">
               {user?.name.slice(0, 1)}
             </span>
             <div>

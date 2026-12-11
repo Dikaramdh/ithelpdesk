@@ -77,7 +77,7 @@ export default function HeadTicketDetail() {
     <div>
       <Link
         href="/head/tickets"
-        className="mb-4 inline-flex items-center gap-2 text-sm font-semibold text-slate-500 transition-colors hover:text-blue-800"
+        className="mb-4 inline-flex items-center gap-2 text-sm font-semibold text-stone-500 transition-colors hover:text-[#6B2D26]"
       >
         <ArrowLeft size={16} />
         Kembali ke Semua Tiket
@@ -125,7 +125,7 @@ export default function HeadTicketDetail() {
           <Card>
             <div className="border-b border-slate-100 px-6 py-4">
               <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-                <MessageSquare size={18} className="text-blue-700" />
+                <MessageSquare size={18} className="text-[#7A332A]" />
                 Riwayat Penanganan
               </h2>
             </div>
@@ -133,7 +133,7 @@ export default function HeadTicketDetail() {
               {ticket.histories?.length ? (
                 ticket.histories.map((item) => (
                   <div key={item.id} className="flex gap-3">
-                    <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-blue-700 ring-4 ring-blue-50" />
+                    <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#6B2D26] ring-4 ring-[#FBF4F2]" />
                     <div>
                       <p className="text-sm font-semibold text-slate-900">
                         {item.description ?? item.action.replaceAll("_", " ")}
@@ -166,7 +166,7 @@ export default function HeadTicketDetail() {
                           <img src={item.url} alt={item.fileName} className="h-32 w-full object-cover" />
                         </a>
                       )}
-                      <a href={item.url ?? "#"} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-xs font-semibold text-blue-800 hover:underline">
+                      <a href={item.url ?? "#"} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-xs font-semibold text-[#7A332A] hover:underline">
                         <FileText size={14} />
                         <span className="truncate">{item.fileName}</span>
                       </a>
@@ -181,7 +181,7 @@ export default function HeadTicketDetail() {
         <div className="space-y-6">
           <Card className="p-5">
             <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-              <ShieldAlert size={18} className="text-blue-700" />
+              <ShieldAlert size={18} className="text-[#7A332A]" />
               Keputusan Operasional
             </h2>
             <form

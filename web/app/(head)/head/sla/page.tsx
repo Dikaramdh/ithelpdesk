@@ -118,7 +118,7 @@ function SlaList({
               }`}
             >
               <span className="min-w-0 truncate">
-                <span className="mr-2 font-mono text-xs font-semibold text-blue-800">{ticket.ticketNumber}</span>
+                <span className="mr-2 font-mono text-xs font-semibold text-[#7A332A]">{ticket.ticketNumber}</span>
                 <span className="text-sm font-medium text-slate-900">{ticket.title}</span>
               </span>
               <StatusBadge value={ticket.priority} />

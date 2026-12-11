@@ -101,11 +101,11 @@ export default function ReportsPage() {
             <div className="mt-5 h-72">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={data.volume}>
-                  <CartesianGrid vertical={false} stroke="#e2e8f0" />
-                  <XAxis dataKey="month" tick={{ fontSize: 11, fill: "#64748b" }} tickLine={false} axisLine={false} />
-                  <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "#64748b" }} tickLine={false} axisLine={false} />
+                  <CartesianGrid vertical={false} stroke="#e7e5e4" />
+                  <XAxis dataKey="month" tick={{ fontSize: 11, fill: "#78716c" }} tickLine={false} axisLine={false} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "#78716c" }} tickLine={false} axisLine={false} />
                   <Tooltip />
-                  <Area type="monotone" dataKey="total" name="Total Tiket" stroke="#1E3A8A" fill="#dbeafe" strokeWidth={2} />
+                  <Area type="monotone" dataKey="total" name="Total Tiket" stroke="#6B2D26" fill="#F3E5E1" strokeWidth={2} />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
@@ -129,11 +129,11 @@ export default function ReportsPage() {
               <div className="mt-4 h-56">
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={data.csatTrend}>
-                    <CartesianGrid vertical={false} stroke="#e2e8f0" />
-                    <XAxis dataKey="month" tick={{ fontSize: 11, fill: "#64748b" }} tickLine={false} axisLine={false} />
-                    <YAxis domain={[0, 5]} tick={{ fontSize: 11, fill: "#64748b" }} tickLine={false} axisLine={false} />
+                    <CartesianGrid vertical={false} stroke="#e7e5e4" />
+                    <XAxis dataKey="month" tick={{ fontSize: 11, fill: "#78716c" }} tickLine={false} axisLine={false} />
+                    <YAxis domain={[0, 5]} tick={{ fontSize: 11, fill: "#78716c" }} tickLine={false} axisLine={false} />
                     <Tooltip />
-                    <Area type="monotone" dataKey="score" name="CSAT" stroke="#0D9488" fill="#ccfbf1" strokeWidth={2} />
+                    <Area type="monotone" dataKey="score" name="CSAT" stroke="#C96D27" fill="#FEF3C7" strokeWidth={2} />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>

@@ -47,7 +47,7 @@ export default function SupportArticle() {
     <div>
       <Link
         href="/support/knowledge"
-        className="mb-4 inline-flex items-center gap-2 text-sm font-semibold text-slate-500 transition-colors hover:text-blue-800"
+        className="mb-4 inline-flex items-center gap-2 text-sm font-semibold text-stone-500 transition-colors hover:text-[#7A332A]"
       >
         <ArrowLeft size={16} />
         Kembali ke Knowledge Base
@@ -65,8 +65,8 @@ export default function SupportArticle() {
 
       <div className="grid gap-6 xl:grid-cols-[1fr_330px]">
         <Card className="p-7">
-          <div className="mb-6 flex items-center gap-3 rounded-lg border border-blue-200 bg-blue-50/70 p-4 text-sm font-medium text-blue-900">
-            <BookOpen size={18} className="shrink-0 text-blue-700" />
+          <div className="mb-6 flex items-center gap-3 rounded-lg border border-[#E8CFC9] bg-[#FBF4F2]/70 p-4 text-sm font-medium text-[#54211B]">
+            <BookOpen size={18} className="shrink-0 text-[#7A332A]" />
             Referensi solusi resmi tim IT Jagat Satwa Nusantara
           </div>
           <div className="whitespace-pre-wrap text-sm leading-7 text-slate-700">{article.content}</div>

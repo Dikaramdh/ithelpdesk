@@ -176,7 +176,7 @@ export default function TicketsPage() {
                       onClick={() => router.push(`/tickets/${ticket.id}`)}
                       className="cursor-pointer transition-colors hover:bg-slate-50"
                     >
-                      <td className="px-5 py-3.5 font-mono text-xs font-semibold text-blue-700">
+                      <td className="px-5 py-3.5 font-mono text-xs font-semibold text-[#7A332A]">
                         {ticket.ticketNumber}
                       </td>
                       <td className="max-w-[280px] truncate px-5 py-3.5 font-medium text-slate-900">

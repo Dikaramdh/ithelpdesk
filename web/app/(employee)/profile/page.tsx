@@ -133,7 +133,7 @@ export default function ProfilePage() {
       <div className="grid gap-6 xl:grid-cols-[1fr_400px]">
         <Card className="p-6">
           <div className="flex items-center gap-4 border-b border-slate-200 pb-6">
-            <span className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-[#1E3A8A]/10 text-xl font-bold text-[#1E3A8A]">
+            <span className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-[#6B2D26]/10 text-xl font-bold text-[#6B2D26]">
               {user?.name.slice(0, 1)}
             </span>
             <div>
@@ -172,7 +172,7 @@ export default function ProfilePage() {
         <div className="space-y-6">
           <Card className="p-6">
             <h2 className="flex items-center gap-2 text-sm font-bold text-slate-950">
-              <LockKeyhole size={16} className="text-blue-700" />
+              <LockKeyhole size={16} className="text-[#7A332A]" />
               Ganti Password
             </h2>
             <form onSubmit={passwordForm.handleSubmit(changePassword)} className="mt-4 space-y-4">
@@ -194,7 +194,7 @@ export default function ProfilePage() {
 
           <Card className="p-6">
             <h2 className="flex items-center gap-2 text-sm font-bold text-slate-950">
-              <Bell size={16} className="text-blue-700" />
+              <Bell size={16} className="text-[#7A332A]" />
               Preferensi Notifikasi
             </h2>
             <div className="mt-4 space-y-2.5">
@@ -215,7 +215,7 @@ export default function ProfilePage() {
                     disabled={savingPref}
                     checked={preferences[key]}
                     onChange={() => void togglePreference(key)}
-                    className="h-4 w-4 accent-[#1E3A8A]"
+                    className="h-4 w-4 accent-[#6B2D26]"
                   />
                 </label>
               ))}

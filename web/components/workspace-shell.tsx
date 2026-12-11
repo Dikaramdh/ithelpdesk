@@ -97,37 +97,41 @@ export function WorkspaceShell({
   }
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900">
+    <div className="min-h-screen bg-[#FAF8F5] text-stone-900">
       {sidebarOpen && (
         <div
-          className="fixed inset-0 z-30 bg-slate-950/40 lg:hidden"
+          className="fixed inset-0 z-30 bg-stone-950/45 lg:hidden"
           onClick={() => setSidebarOpen(false)}
           aria-hidden="true"
         />
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-[264px] flex-col border-r border-slate-800 bg-[#0F172A] text-slate-100 transition-transform duration-150 lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 flex w-[264px] flex-col border-r border-stone-800/80 bg-[#1C1412] text-stone-100 transition-transform duration-150 lg:translate-x-0 ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        <div className="flex h-16 items-center justify-between border-b border-slate-800/80 px-5">
-          <Link href={homeHref} onClick={() => setSidebarOpen(false)} className="flex items-center gap-3 min-w-0">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[#1E3A8A] text-sm font-bold text-white">
-              JS
+        <div className="flex h-16 items-center justify-between border-b border-stone-800/80 px-5">
+          <Link href={homeHref} onClick={() => setSidebarOpen(false)} className="flex min-w-0 items-center gap-3">
+            <span className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-lg border border-white/15 bg-white p-0.5 shadow-xs">
+              <img
+                src="/assets/aistudio/image_8216547c.png"
+                alt="Logo Jagat Satwa Nusantara"
+                className="h-full w-full object-contain"
+              />
             </span>
             <div className="min-w-0">
               <span className="block truncate text-sm font-bold tracking-tight text-white">
                 Jagat Satwa
               </span>
-              <span className="block truncate text-[11px] font-medium text-slate-400">
+              <span className="block truncate text-[11px] font-medium text-stone-400">
                 {portalLabel}
               </span>
             </div>
           </Link>
           <button
             onClick={() => setSidebarOpen(false)}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white lg:hidden"
+            className="rounded-lg p-1.5 text-stone-400 hover:bg-stone-800 hover:text-white lg:hidden"
             aria-label="Tutup menu"
           >
             <X size={18} />
@@ -146,8 +150,8 @@ export function WorkspaceShell({
                 onClick={() => setSidebarOpen(false)}
                 className={`flex items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2.5 text-sm font-medium transition-colors duration-150 ${
                   active
-                    ? "bg-[#1E3A8A] text-white"
-                    : "text-slate-300 hover:bg-slate-800/70 hover:text-white"
+                    ? "bg-[#6B2D26] text-white"
+                    : "text-stone-300 hover:bg-stone-800/75 hover:text-white"
                 }`}
               >
                 <Icon size={17} className="shrink-0" />
@@ -157,14 +161,14 @@ export function WorkspaceShell({
           })}
         </nav>
 
-        <div className="border-t border-slate-800/80 p-3 space-y-1">
+        <div className="space-y-1 border-t border-stone-800/80 p-3">
           <Link
             href={profileHref}
             onClick={() => setSidebarOpen(false)}
             className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
               pathname === profileHref
-                ? "bg-[#1E3A8A] text-white"
-                : "text-slate-300 hover:bg-slate-800/70 hover:text-white"
+                ? "bg-[#6B2D26] text-white"
+                : "text-stone-300 hover:bg-stone-800/75 hover:text-white"
             }`}
           >
             <CircleUserRound size={17} className="shrink-0" />
@@ -172,7 +176,7 @@ export function WorkspaceShell({
           </Link>
           <button
             onClick={logout}
-            className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 transition-colors hover:bg-slate-800/70 hover:text-white"
+            className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-stone-300 transition-colors hover:bg-stone-800/75 hover:text-white"
           >
             <LogOut size={17} className="shrink-0" />
             <span>Keluar</span>
@@ -181,32 +185,32 @@ export function WorkspaceShell({
       </aside>
 
       <div className="lg:pl-[264px]">
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b border-slate-200 bg-white/95 px-4 backdrop-blur sm:px-8">
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b border-stone-200 bg-white/95 px-4 backdrop-blur sm:px-8">
           <div className="flex flex-1 items-center gap-3">
             <button
               onClick={() => setSidebarOpen(true)}
-              className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
+              className="rounded-lg p-2 text-stone-600 hover:bg-stone-100 lg:hidden"
               aria-label="Buka menu"
             >
               <Menu size={20} />
             </button>
             <form onSubmit={handleSearch} className="hidden w-full max-w-sm md:block">
               <div className="relative">
-                <Search size={16} className="pointer-events-none absolute left-3 top-2.5 text-slate-400" />
+                <Search size={16} className="pointer-events-none absolute left-3 top-2.5 text-stone-400" />
                 <input
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   placeholder={searchPlaceholder}
-                  className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-700 focus:bg-white focus:ring-4 focus:ring-blue-100"
+                  className="w-full rounded-lg border border-stone-200 bg-stone-50 py-2 pl-9 pr-3 text-sm text-stone-900 outline-none transition placeholder:text-stone-400 focus:border-[#6B2D26] focus:bg-white focus:ring-4 focus:ring-[#6B2D26]/15"
                 />
               </div>
             </form>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex shrink-0 items-center gap-2">
             <Link
               href={notificationsHref}
-              className="relative rounded-lg p-2 text-slate-600 transition-colors hover:bg-slate-100"
+              className="relative rounded-lg p-2 text-stone-600 transition-colors hover:bg-stone-100"
               aria-label="Notifikasi"
             >
               <Bell size={19} />
@@ -220,28 +224,28 @@ export function WorkspaceShell({
             <div className="relative">
               <button
                 onClick={() => setProfileOpen((v) => !v)}
-                className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 transition-colors hover:bg-slate-100"
+                className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 transition-colors hover:bg-stone-100"
               >
-                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#1E3A8A]/10 text-xs font-bold text-[#1E3A8A]">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#6B2D26]/10 text-xs font-bold text-[#6B2D26]">
                   {user?.name?.slice(0, 1) ?? "?"}
                 </span>
                 <span className="hidden text-left sm:block">
-                  <span className="block max-w-36 truncate text-sm font-semibold text-slate-900">
+                  <span className="block max-w-36 truncate text-sm font-semibold text-stone-900">
                     {user?.name ?? "Memuat..."}
                   </span>
-                  <span className="block text-[11px] text-slate-500">
+                  <span className="block text-[11px] text-stone-500">
                     {user?.department?.name ?? user?.role.name ?? portalLabel}
                   </span>
                 </span>
-                <ChevronDown size={15} className="text-slate-400" />
+                <ChevronDown size={15} className="text-stone-400" />
               </button>
 
               {profileOpen && (
-                <div className="absolute right-0 top-12 w-48 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg">
+                <div className="absolute right-0 top-12 w-48 rounded-xl border border-stone-200 bg-white p-1.5 shadow-lg">
                   <Link
                     href={profileHref}
                     onClick={() => setProfileOpen(false)}
-                    className="block rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                    className="block rounded-lg px-3 py-2 text-sm font-medium text-stone-700 hover:bg-stone-50"
                   >
                     Profil Saya
                   </Link>

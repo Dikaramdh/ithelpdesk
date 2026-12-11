@@ -106,7 +106,7 @@ export default function NewTicketPage() {
     <div>
       <Link
         href="/dashboard"
-        className="mb-4 inline-flex items-center gap-2 text-sm font-semibold text-slate-500 transition-colors hover:text-blue-800"
+        className="mb-4 inline-flex items-center gap-2 text-sm font-semibold text-stone-500 transition-colors hover:text-[#6B2D26]"
       >
         <ArrowLeft size={16} />
         Kembali ke Dashboard
@@ -129,7 +129,7 @@ export default function NewTicketPage() {
             message={`Tiket ${createdTicket.ticketNumber} berhasil dibuat dan diteruskan ke antrean IT Support.`}
             onClose={() => setCreatedTicket(null)}
           />
-          <div className="mt-2 flex gap-3 pl-1 text-sm font-semibold text-blue-800">
+          <div className="mt-2 flex gap-3 pl-1 text-sm font-semibold text-[#7A332A]">
             <Link href={`/tickets/${createdTicket.id}`} className="inline-flex items-center gap-1.5 underline">
               <CheckCircle2 size={15} />
               Lihat Detail Tiket
@@ -198,7 +198,7 @@ export default function NewTicketPage() {
                 />
                 <label
                   htmlFor="attachments"
-                  className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-blue-200 bg-white px-4 py-2 text-sm font-semibold text-blue-800 transition hover:bg-blue-50"
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#E8CFC9] bg-white px-4 py-2 text-sm font-semibold text-[#6B2D26] transition hover:bg-[#FBF4F2]"
                 >
                   <Upload size={16} />
                   Pilih File Lampiran
@@ -215,7 +215,7 @@ export default function NewTicketPage() {
                       className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
                     >
                       <span className="flex min-w-0 items-center gap-2 truncate font-medium text-slate-700">
-                        <FileText size={16} className="shrink-0 text-blue-700" />
+                        <FileText size={16} className="shrink-0 text-[#7A332A]" />
                         <span className="truncate">{file.name}</span>
                         <span className="shrink-0 text-xs text-slate-400 tabular-nums">
                           ({Math.max(1, Math.round(file.size / 1024))} KB)
@@ -251,7 +251,7 @@ export default function NewTicketPage() {
         </Card>
 
         <Card className="h-fit p-5">
-          <div className="flex items-center gap-2 text-blue-800">
+          <div className="flex items-center gap-2 text-[#6B2D26]">
             <Lightbulb size={18} />
             <h2 className="text-base font-bold">Saran Knowledge Base</h2>
           </div>
@@ -268,9 +268,9 @@ export default function NewTicketPage() {
                 <Link
                   key={article.id}
                   href={`/knowledge/${article.slug}`}
-                  className="block rounded-lg border border-slate-200 p-3 transition hover:border-blue-200 hover:bg-blue-50/50"
+                  className="block rounded-lg border border-stone-200 p-3 transition hover:border-[#E8CFC9] hover:bg-[#FBF4F2]/60"
                 >
-                  <p className="text-xs font-semibold text-blue-800">{article.category.name}</p>
+                  <p className="text-xs font-semibold text-[#7A332A]">{article.category.name}</p>
                   <p className="mt-1 text-sm font-semibold text-slate-900">{article.title}</p>
                 </Link>
               ))}

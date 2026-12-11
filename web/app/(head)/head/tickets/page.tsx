@@ -200,8 +200,8 @@ export default function AllTickets() {
         </div>
 
         {selected.length > 0 && (
-          <div className="flex flex-col gap-3 border-b border-blue-200 bg-blue-50/70 p-4 sm:flex-row sm:items-center">
-            <span className="text-sm font-semibold text-blue-900 tabular-nums">
+          <div className="flex flex-col gap-3 border-b border-[#E8CFC9] bg-[#FBF4F2] p-4 sm:flex-row sm:items-center">
+            <span className="text-sm font-semibold text-[#54211B] tabular-nums">
               {selected.length} tiket dipilih
             </span>
             <select
@@ -273,7 +273,7 @@ export default function AllTickets() {
                     <td className="px-4 py-4">
                       <Link
                         href={`/head/tickets/${ticket.id}`}
-                        className="font-mono text-xs font-semibold text-blue-800 hover:underline"
+                        className="font-mono text-xs font-semibold text-[#7A332A] hover:underline"
                       >
                         {ticket.ticketNumber}
                       </Link>

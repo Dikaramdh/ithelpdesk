@@ -186,28 +186,28 @@ const slaTargets = [
     response: "15 menit",
     resolution: "2 jam",
     scope: "Gangguan jaringan utama, server, atau sistem loket berhenti",
-    tone: "text-red-700",
+    tone: "text-rose-700",
   },
   {
     priority: "Tinggi",
     response: "60 menit",
     resolution: "8 jam",
     scope: "Perangkat kerja utama tidak berfungsi di unit operasional",
-    tone: "text-amber-700",
+    tone: "text-[#B45309]",
   },
   {
     priority: "Sedang",
     response: "4 jam",
     resolution: "24 jam",
     scope: "Akses aplikasi, printer unit, atau konfigurasi perangkat lunak",
-    tone: "text-blue-700",
+    tone: "text-[#7A332A]",
   },
   {
     priority: "Rendah",
     response: "8 jam",
     resolution: "48 jam",
     scope: "Permintaan perangkat tambahan dan konsultasi teknis umum",
-    tone: "text-slate-600",
+    tone: "text-stone-600",
   },
 ];
 
@@ -285,32 +285,36 @@ function LandingLoadingScreen({ reducedMotion }: { reducedMotion: boolean }) {
           setDismissed(true);
         }
       }}
-      className={`animate-js-loader-failsafe fixed inset-0 z-50 flex cursor-pointer flex-col items-center justify-center bg-[#0F172A] px-6 text-white transition-[transform,opacity] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform ${
+      className={`animate-js-loader-failsafe fixed inset-0 z-50 flex cursor-pointer flex-col items-center justify-center bg-[#1C1412] px-6 text-white transition-[transform,opacity] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform ${
         exiting ? "pointer-events-none -translate-y-6 opacity-0" : "translate-y-0 opacity-100"
       }`}
     >
       <div className="flex w-full max-w-xs flex-col items-center text-center" onClick={(e) => e.stopPropagation()}>
-        <div className="animate-js-cube flex h-12 w-12 items-center justify-center rounded-xl border border-blue-400/25 bg-[#1E3A8A]/70">
-          <Headphones size={22} className="text-blue-200" />
+        <div className="animate-js-cube flex h-14 w-14 items-center justify-center overflow-hidden rounded-xl border border-white/20 bg-white p-1.5 shadow-md">
+          <img
+            src="/assets/aistudio/image_8216547c.png"
+            alt="Logo Jagat Satwa Nusantara"
+            className="h-full w-full object-contain"
+          />
         </div>
 
         <p className="mt-4 text-base font-bold tracking-tight text-white">Jagat Satwa</p>
-        <p className="mt-0.5 text-xs text-slate-400">Portal Layanan IT Helpdesk</p>
+        <p className="mt-0.5 text-xs text-stone-400">Portal Layanan IT Helpdesk</p>
 
         <div className="mt-5 w-full">
-          <div className="h-[3px] w-full overflow-hidden rounded-full bg-slate-800">
-            <div className="animate-js-progress h-full origin-left bg-blue-400 will-change-transform" />
+          <div className="h-[3px] w-full overflow-hidden rounded-full bg-stone-800">
+            <div className="animate-js-progress h-full origin-left bg-[#C96D27] will-change-transform" />
           </div>
-          <div className="mt-2 flex items-center justify-between text-[11px] text-slate-400">
+          <div className="mt-2 flex items-center justify-between text-[11px] text-stone-400">
             <span>Menyiapkan ruang kerja</span>
-            <span className="font-mono tabular-nums text-slate-200">{progress}%</span>
+            <span className="font-mono tabular-nums text-stone-200">{progress}%</span>
           </div>
         </div>
 
         <button
           type="button"
           onClick={skipNow}
-          className="mt-5 min-h-10 rounded-lg px-3 py-1.5 text-xs font-medium text-slate-400 transition-colors hover:text-white"
+          className="mt-5 min-h-10 rounded-lg px-3 py-1.5 text-xs font-medium text-stone-400 transition-colors hover:text-white"
         >
           Lewati
         </button>
@@ -622,42 +626,48 @@ export function LandingExperience() {
   }, [reducedMotion]);
 
   return (
-    <div className="min-h-screen overflow-x-clip bg-[#F8FAFC] text-slate-900">
+    <div className="min-h-screen overflow-x-clip bg-[#FAF8F5] text-stone-900">
       <LandingLoadingScreen reducedMotion={reducedMotion} />
 
-      <header className="sticky top-0 z-40 border-b border-slate-200/90 bg-white/95 backdrop-blur">
+      <header className="sticky top-0 z-40 border-b border-stone-200/90 bg-white/95 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-          <Link href="/" className="whitespace-nowrap shrink-0 text-base font-bold tracking-tight text-slate-950">
-            Jagat Satwa
+          <Link href="/" className="flex shrink-0 items-center gap-2.5 whitespace-nowrap text-base font-bold tracking-tight text-stone-950">
+            <span className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-lg border border-stone-200 bg-white p-0.5 shadow-2xs">
+              <img
+                src="/assets/aistudio/image_8216547c.png"
+                alt="Logo Jagat Satwa Nusantara"
+                className="h-full w-full object-contain"
+              />
+            </span>
+            <span>Jagat Satwa</span>
           </Link>
 
-          <nav className="hidden items-center gap-6 text-sm font-medium text-slate-600 lg:flex">
-
-            <a href="#layanan" className="whitespace-nowrap shrink-0 transition-colors hover:text-slate-950">
+          <nav className="hidden items-center gap-6 text-sm font-medium text-stone-600 lg:flex">
+            <a href="#layanan" className="shrink-0 whitespace-nowrap transition-colors hover:text-[#6B2D26]">
               Layanan
             </a>
-            <a href="#alur-kerja" className="whitespace-nowrap shrink-0 transition-colors hover:text-slate-950">
+            <a href="#alur-kerja" className="shrink-0 whitespace-nowrap transition-colors hover:text-[#6B2D26]">
               Alur Kerja
             </a>
-            <a href="#target-sla" className="whitespace-nowrap shrink-0 transition-colors hover:text-slate-950">
+            <a href="#target-sla" className="shrink-0 whitespace-nowrap transition-colors hover:text-[#6B2D26]">
               Target SLA
             </a>
-            <a href="#bantuan" className="whitespace-nowrap shrink-0 transition-colors hover:text-slate-950">
+            <a href="#bantuan" className="shrink-0 whitespace-nowrap transition-colors hover:text-[#6B2D26]">
               Pusat Bantuan
             </a>
           </nav>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex shrink-0 items-center gap-2">
             <Link
               href="/login"
-              className="inline-flex h-10 items-center justify-center whitespace-nowrap rounded-lg bg-[#1E3A8A] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#172E6E]"
+              className="inline-flex h-10 items-center justify-center whitespace-nowrap rounded-lg bg-[#6B2D26] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#54211B]"
             >
               Masuk
             </Link>
             <button
               type="button"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 transition-colors hover:bg-slate-50 lg:hidden"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-stone-200 bg-white text-stone-700 transition-colors hover:bg-stone-50 lg:hidden"
               aria-label={mobileMenuOpen ? "Tutup menu navigasi" : "Buka menu navigasi"}
               aria-expanded={mobileMenuOpen}
             >
@@ -669,15 +679,14 @@ export function LandingExperience() {
         <div
           ref={progressBarRef}
           aria-hidden="true"
-          className="h-[2px] w-full origin-left bg-[#1E3A8A]/85 will-change-transform"
+          className="h-[2px] w-full origin-left bg-[#6B2D26]/90 will-change-transform"
           style={{ transform: "scaleX(0)" }}
         />
 
         {mobileMenuOpen && (
-          <div className="border-t border-slate-200 bg-white px-4 py-4 shadow-sm lg:hidden">
+          <div className="border-t border-stone-200 bg-white px-4 py-4 shadow-sm lg:hidden">
             <nav className="flex flex-col gap-1">
               {[
-                { href: "#peran", label: "Peran Pengguna" },
                 { href: "#layanan", label: "Layanan & Kapabilitas" },
                 { href: "#alur-kerja", label: "Alur Kerja Tiket" },
                 { href: "#target-sla", label: "Target SLA" },
@@ -687,17 +696,17 @@ export function LandingExperience() {
                   key={item.href}
                   href={item.href}
                   onClick={() => setMobileMenuOpen(false)}
-                  className="flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-950"
+                  className="flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-stone-700 transition-colors hover:bg-stone-50 hover:text-stone-950"
                 >
                   {item.label}
                 </a>
               ))}
             </nav>
-            <div className="mt-3 border-t border-slate-100 pt-3">
+            <div className="mt-3 border-t border-stone-100 pt-3">
               <Link
                 href={`/login?role=${activeRole}`}
                 onClick={() => setMobileMenuOpen(false)}
-                className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#1E3A8A] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#172E6E]"
+                className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#6B2D26] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#54211B]"
               >
                 Masuk ke Portal {selectedRole.label}
                 <ArrowRight size={16} />
@@ -711,41 +720,41 @@ export function LandingExperience() {
         <Scroll3DSection preset="hero" reducedMotion={reducedMotion} className="mx-auto max-w-6xl px-4 pb-10 pt-10 sm:px-6 lg:pb-14 lg:pt-16">
           <div className="grid items-stretch gap-8 lg:grid-cols-[1.06fr_0.94fr] lg:gap-10">
             <div className="flex flex-col justify-center">
-              <p className="text-xs font-semibold tracking-wide text-blue-700">
+              <p className="text-xs font-semibold tracking-wide text-[#7A332A]">
                 Portal Layanan Teknologi Informasi · Jagat Satwa Nusantara
               </p>
               <h1
-                className="mt-3 text-balance font-bold leading-[1.12] tracking-tight text-slate-950"
+                className="mt-3 text-balance font-bold leading-[1.12] tracking-tight text-stone-950"
                 style={{ fontSize: "clamp(2.1rem, 4vw, 3.35rem)" }}
               >
                 Penanganan kendala IT yang terukur, cepat, dan transparan.
               </h1>
-              <p className="mt-4 max-w-xl text-sm leading-7 text-slate-600 sm:text-base">
+              <p className="mt-4 max-w-xl text-sm leading-7 text-stone-600 sm:text-base">
                 Satu pintu pelaporan teknis untuk seluruh unit operasional — dari pengajuan tiket karyawan, prioritas SLA otomatis untuk IT Support, kendali eskalasi Head IT, hingga audit Superadmin.
               </p>
               <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
                 <Link
                   href="/login"
-                  className="inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-[#1E3A8A] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#172E6E]"
+                  className="inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-[#6B2D26] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#54211B]"
                 >
                   Masuk ke Helpdesk
                   <ArrowRight size={16} />
                 </Link>
                 <a
-                  href="#peran"
-                  className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-lg border border-slate-200 bg-white px-5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+                  href="#layanan"
+                  className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-lg border border-stone-200 bg-white px-5 text-sm font-semibold text-stone-700 transition-colors hover:bg-stone-50"
                 >
-                  Jelajahi Fitur per Peran
+                  Jelajahi Layanan
                 </a>
               </div>
             </div>
 
             <div
               ref={heroVisualRef}
-              className="group relative min-h-[240px] overflow-hidden rounded-xl border border-slate-200 bg-slate-900 will-change-transform sm:min-h-[300px] lg:min-h-[340px]"
+              className="group relative min-h-[240px] overflow-hidden rounded-xl border border-stone-200 bg-[#1C1412] will-change-transform sm:min-h-[300px] lg:min-h-[340px]"
             >
-              <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-br from-slate-900 via-[#1E3A8A] to-slate-900 p-8 text-white">
-                <Headphones size={36} className="text-blue-200" />
+              <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-br from-[#1C1412] via-[#6B2D26] to-[#1C1412] p-8 text-white">
+                <Headphones size={36} className="text-[#E89B54]" />
                 <p className="mt-3 text-center text-sm font-semibold">Pusat Operasi IT Jagat Satwa Nusantara</p>
               </div>
               <img
@@ -759,26 +768,26 @@ export function LandingExperience() {
         </Scroll3DSection>
 
         <Scroll3DSection preset="metrics" reducedMotion={reducedMotion} className="mx-auto max-w-6xl px-4 pb-14 sm:px-6 lg:pb-18">
-          <div className="grid grid-cols-1 divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
+          <div className="grid grid-cols-1 divide-y divide-stone-200 rounded-xl border border-stone-200 bg-white sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
             {[
-              { value: "5 Unit", desc: "Cakupan operasional terintegrasi", border: "sm:border-b sm:border-slate-200 lg:border-b-0" },
-              { value: "15 Menit", desc: "Target respons insiden kritis", border: "sm:border-b sm:border-slate-200 lg:border-b-0" },
+              { value: "5 Unit", desc: "Cakupan operasional terintegrasi", border: "sm:border-b sm:border-stone-200 lg:border-b-0" },
+              { value: "15 Menit", desc: "Target respons insiden kritis", border: "sm:border-b sm:border-stone-200 lg:border-b-0" },
               { value: "4 Portal", desc: "Karyawan, Support, Head IT, Admin", border: "" },
               { value: "100%", desc: "Riwayat tiket & audit terekam", border: "" },
             ].map((stat, idx) => (
               <ScrollRevealItem key={stat.value} delayMs={idx * 65} direction="flip" reducedMotion={reducedMotion} className={`p-5 ${stat.border}`}>
-                <p className="font-mono text-2xl font-bold text-slate-950 tabular-nums">{stat.value}</p>
-                <p className="mt-1 text-xs text-slate-500">{stat.desc}</p>
+                <p className="font-mono text-2xl font-bold text-stone-950 tabular-nums">{stat.value}</p>
+                <p className="mt-1 text-xs text-stone-500">{stat.desc}</p>
               </ScrollRevealItem>
             ))}
           </div>
         </Scroll3DSection>
 
-        <Scroll3DSection id="layanan" preset="capabilities" reducedMotion={reducedMotion} className="border-t border-slate-200 bg-[#F8FAFC] py-14 sm:py-16">
+        <Scroll3DSection id="layanan" preset="capabilities" reducedMotion={reducedMotion} className="border-t border-stone-200 bg-[#FAF8F5] py-14 sm:py-16">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <ScrollRevealItem direction="left" reducedMotion={reducedMotion} className="max-w-2xl">
-              <p className="text-xs font-semibold tracking-wide text-blue-700">Kapabilitas Sistem</p>
-              <h2 className="mt-2 text-balance text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
+              <p className="text-xs font-semibold tracking-wide text-[#7A332A]">Kapabilitas Sistem</p>
+              <h2 className="mt-2 text-balance text-2xl font-bold tracking-tight text-stone-950 sm:text-3xl">
                 Dirancang untuk alur kerja dukungan teknis yang akuntabel
               </h2>
             </ScrollRevealItem>
@@ -795,13 +804,13 @@ export function LandingExperience() {
                     reducedMotion={reducedMotion}
                     className={idx === 0 ? "md:col-span-2" : ""}
                   >
-                    <div className="h-full rounded-xl border border-slate-200 bg-white p-6 transition-transform duration-300 ease-out hover:-translate-y-1">
+                    <div className="h-full rounded-xl border border-stone-200 bg-white p-6 transition-transform duration-300 ease-out hover:-translate-y-1">
                       <div className="flex items-center justify-between gap-3">
-                        <p className="font-mono text-xs font-semibold text-blue-700">{item.number}</p>
-                        <Icon size={18} className="text-slate-400" />
+                        <p className="font-mono text-xs font-semibold text-[#7A332A]">{item.number}</p>
+                        <Icon size={18} className="text-stone-400" />
                       </div>
-                      <h3 className="mt-3 text-lg font-bold text-slate-950">{item.title}</h3>
-                      <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">{item.description}</p>
+                      <h3 className="mt-3 text-lg font-bold text-stone-950">{item.title}</h3>
+                      <p className="mt-2 max-w-2xl text-sm leading-6 text-stone-600">{item.description}</p>
                     </div>
                   </ScrollRevealItem>
                 );
@@ -810,11 +819,11 @@ export function LandingExperience() {
           </div>
         </Scroll3DSection>
 
-        <Scroll3DSection id="alur-kerja" preset="workflow" reducedMotion={reducedMotion} className="border-t border-slate-200 bg-white py-14 sm:py-16">
+        <Scroll3DSection id="alur-kerja" preset="workflow" reducedMotion={reducedMotion} className="border-t border-stone-200 bg-white py-14 sm:py-16">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <ScrollRevealItem direction="left" reducedMotion={reducedMotion}>
-              <p className="text-xs font-semibold tracking-wide text-blue-700">Alur Penanganan</p>
-              <h2 className="mt-2 text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
+              <p className="text-xs font-semibold tracking-wide text-[#7A332A]">Alur Penanganan</p>
+              <h2 className="mt-2 text-2xl font-bold tracking-tight text-stone-950 sm:text-3xl">
                 Dari pelaporan hingga konfirmasi penyelesaian
               </h2>
             </ScrollRevealItem>
@@ -822,10 +831,10 @@ export function LandingExperience() {
             <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {workflowSteps.map((step, idx) => (
                 <ScrollRevealItem key={step.num} delayMs={idx * 90} direction={idx % 2 === 0 ? "left" : "right"} reducedMotion={reducedMotion}>
-                  <div className="h-full rounded-xl border border-slate-200 bg-[#F8FAFC] p-6 transition-transform duration-300 ease-out hover:-translate-y-1">
-                    <p className="font-mono text-xs font-semibold text-blue-700">{step.num}</p>
-                    <h3 className="mt-2 text-sm font-bold text-slate-950">{step.title}</h3>
-                    <p className="mt-2 text-sm leading-6 text-slate-600">{step.desc}</p>
+                  <div className="h-full rounded-xl border border-stone-200 bg-[#FAF8F5] p-6 transition-transform duration-300 ease-out hover:-translate-y-1">
+                    <p className="font-mono text-xs font-semibold text-[#7A332A]">{step.num}</p>
+                    <h3 className="mt-2 text-sm font-bold text-stone-950">{step.title}</h3>
+                    <p className="mt-2 text-sm leading-6 text-stone-600">{step.desc}</p>
                   </div>
                 </ScrollRevealItem>
               ))}
@@ -833,43 +842,43 @@ export function LandingExperience() {
           </div>
         </Scroll3DSection>
 
-        <Scroll3DSection id="target-sla" preset="sla" reducedMotion={reducedMotion} className="border-t border-slate-200 bg-[#F8FAFC] py-14 sm:py-16">
+        <Scroll3DSection id="target-sla" preset="sla" reducedMotion={reducedMotion} className="border-t border-stone-200 bg-[#FAF8F5] py-14 sm:py-16">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <ScrollRevealItem direction="up" reducedMotion={reducedMotion}>
               <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
                 <div>
-                  <p className="text-xs font-semibold tracking-wide text-blue-700">Service Level Agreement</p>
-                  <h2 className="mt-2 text-2xl font-bold tracking-tight text-slate-950">
+                  <p className="text-xs font-semibold tracking-wide text-[#7A332A]">Service Level Agreement</p>
+                  <h2 className="mt-2 text-2xl font-bold tracking-tight text-stone-950">
                     Komitmen waktu respons dan penyelesaian
                   </h2>
                 </div>
-                <p className="text-xs text-slate-500">Berlaku otomatis saat tiket dibuat</p>
+                <p className="text-xs text-stone-500">Berlaku otomatis saat tiket dibuat</p>
               </div>
             </ScrollRevealItem>
 
             <div className="mt-8 grid gap-3 md:hidden">
               {slaTargets.map((row, idx) => (
                 <ScrollRevealItem key={row.priority} delayMs={idx * 75} direction="flip" reducedMotion={reducedMotion}>
-                  <div className="rounded-xl border border-slate-200 bg-white p-4">
+                  <div className="rounded-xl border border-stone-200 bg-white p-4">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-bold text-slate-950">{row.priority}</span>
+                      <span className="text-sm font-bold text-stone-950">{row.priority}</span>
                       <span className={`font-mono text-xs font-semibold tabular-nums ${row.tone}`}>
                         Respons {row.response}
                       </span>
                     </div>
-                    <p className="mt-2 font-mono text-xs text-slate-700 tabular-nums">
+                    <p className="mt-2 font-mono text-xs text-stone-700 tabular-nums">
                       Target Penyelesaian: {row.resolution}
                     </p>
-                    <p className="mt-1.5 text-xs leading-5 text-slate-600">{row.scope}</p>
+                    <p className="mt-1.5 text-xs leading-5 text-stone-600">{row.scope}</p>
                   </div>
                 </ScrollRevealItem>
               ))}
             </div>
 
             <ScrollRevealItem delayMs={100} direction="flip" reducedMotion={reducedMotion} className="mt-8 hidden md:block">
-              <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+              <div className="overflow-x-auto rounded-xl border border-stone-200 bg-white">
                 <table className="w-full text-left text-sm">
-                  <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
+                  <thead className="border-b border-stone-200 bg-stone-50 text-xs font-semibold text-stone-600">
                     <tr>
                       <th className="px-5 py-3.5">Prioritas</th>
                       <th className="px-5 py-3.5">Target Respons</th>
@@ -877,13 +886,13 @@ export function LandingExperience() {
                       <th className="px-5 py-3.5">Cakupan Dampak</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-200 bg-white">
+                  <tbody className="divide-y divide-stone-200 bg-white">
                     {slaTargets.map((row) => (
-                      <tr key={row.priority} className="hover:bg-slate-50/70">
-                        <td className="px-5 py-3.5 font-semibold text-slate-950">{row.priority}</td>
-                        <td className="px-5 py-3.5 font-mono text-xs text-slate-700 tabular-nums">{row.response}</td>
-                        <td className="px-5 py-3.5 font-mono text-xs text-slate-700 tabular-nums">{row.resolution}</td>
-                        <td className="px-5 py-3.5 text-slate-600">{row.scope}</td>
+                      <tr key={row.priority} className="hover:bg-stone-50/70">
+                        <td className="px-5 py-3.5 font-semibold text-stone-950">{row.priority}</td>
+                        <td className="px-5 py-3.5 font-mono text-xs text-stone-700 tabular-nums">{row.response}</td>
+                        <td className="px-5 py-3.5 font-mono text-xs text-stone-700 tabular-nums">{row.resolution}</td>
+                        <td className="px-5 py-3.5 text-stone-600">{row.scope}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -893,21 +902,21 @@ export function LandingExperience() {
           </div>
         </Scroll3DSection>
 
-        <Scroll3DSection id="bantuan" preset="cta" reducedMotion={reducedMotion} className="border-t border-slate-200 bg-white py-14">
+        <Scroll3DSection id="bantuan" preset="cta" reducedMotion={reducedMotion} className="border-t border-stone-200 bg-white py-14">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <ScrollRevealItem direction="flip" reducedMotion={reducedMotion}>
-              <div className="flex flex-col items-start justify-between gap-6 rounded-2xl bg-[#0F172A] p-6 text-white sm:p-10 md:flex-row md:items-center">
+              <div className="flex flex-col items-start justify-between gap-6 rounded-2xl bg-[#1C1412] p-6 text-white sm:p-10 md:flex-row md:items-center">
                 <div className="max-w-xl">
                   <h2 className="text-xl font-bold tracking-tight sm:text-2xl">
                     Butuh bantuan teknis atau lupa kata sandi?
                   </h2>
-                  <p className="mt-2 text-sm leading-6 text-slate-300">
+                  <p className="mt-2 text-sm leading-6 text-stone-300">
                     Masuk menggunakan akun terdaftar Anda atau gunakan pemulihan mandiri di halaman login.
                   </p>
                 </div>
                 <Link
                   href={`/login?role=${activeRole}`}
-                  className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-white px-5 text-sm font-semibold text-slate-950 transition-colors hover:bg-slate-100"
+                  className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-white px-5 text-sm font-semibold text-stone-950 transition-colors hover:bg-stone-100"
                 >
                   Buka Halaman Masuk
                   <ArrowRight size={16} />
@@ -918,8 +927,8 @@ export function LandingExperience() {
         </Scroll3DSection>
       </main>
 
-      <footer className="border-t border-slate-200 bg-white py-6">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 text-center text-xs text-slate-500 sm:flex-row sm:px-6 sm:text-left">
+      <footer className="border-t border-stone-200 bg-white py-6">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 text-center text-xs text-stone-500 sm:flex-row sm:px-6 sm:text-left">
           <span>© {new Date().getFullYear()} Jagat Satwa Nusantara · IT Helpdesk</span>
           <span>Portal Internal Karyawan &amp; Operasional IT</span>
         </div>

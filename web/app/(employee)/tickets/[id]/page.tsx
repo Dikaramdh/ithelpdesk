@@ -125,7 +125,7 @@ export default function TicketDetailPage() {
     <div>
       <Link
         href="/tickets"
-        className="mb-4 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-blue-700"
+        className="mb-4 inline-flex items-center gap-1.5 text-xs font-semibold text-stone-500 hover:text-[#6B2D26]"
       >
         <ArrowLeft size={14} />
         Kembali ke Tiket Saya
@@ -184,7 +184,7 @@ export default function TicketDetailPage() {
           <Card>
             <div className="border-b border-slate-200 px-6 py-4">
               <h2 className="flex items-center gap-2 text-sm font-bold text-slate-950">
-                <Clock3 size={16} className="text-blue-700" />
+                <Clock3 size={16} className="text-[#7A332A]" />
                 Timeline Aktivitas
               </h2>
             </div>
@@ -209,7 +209,7 @@ export default function TicketDetailPage() {
           <Card>
             <div className="border-b border-slate-200 px-6 py-4">
               <h2 className="flex items-center gap-2 text-sm font-bold text-slate-950">
-                <MessageCircle size={16} className="text-blue-700" />
+                <MessageCircle size={16} className="text-[#7A332A]" />
                 Percakapan &amp; Pembaruan
               </h2>
             </div>
@@ -283,7 +283,7 @@ export default function TicketDetailPage() {
                       href={attachment.url ?? "#"}
                       target="_blank"
                       rel="noreferrer"
-                      className="flex items-center gap-2 text-xs font-semibold text-blue-700 hover:underline"
+                      className="flex items-center gap-2 text-xs font-semibold text-[#7A332A] hover:underline"
                     >
                       <Paperclip size={14} />
                       <span className="truncate">{attachment.fileName}</span>
@@ -295,7 +295,7 @@ export default function TicketDetailPage() {
               <p className="mt-3 text-xs text-slate-500">Belum ada lampiran terunggah.</p>
             )}
             <div className="mt-4 border-t border-slate-200 pt-4">
-              <label className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-slate-300 px-3 py-2.5 text-xs font-semibold text-slate-600 hover:border-blue-500 hover:text-blue-700">
+              <label className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-stone-300 px-3 py-2.5 text-xs font-semibold text-stone-600 hover:border-[#6B2D26] hover:text-[#6B2D26]">
                 <Upload size={15} />
                 <span className="truncate">{file?.name ?? "Tambah lampiran"}</span>
                 <input

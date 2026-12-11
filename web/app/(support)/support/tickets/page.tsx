@@ -82,7 +82,7 @@ export default function MySupportTickets() {
                 className="flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-slate-50/80 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="min-w-0">
-                  <p className="font-mono text-xs font-semibold text-blue-800">{ticket.ticketNumber}</p>
+                  <p className="font-mono text-xs font-semibold text-[#7A332A]">{ticket.ticketNumber}</p>
                   <p className="mt-1 truncate text-sm font-semibold text-slate-900">{ticket.title}</p>
                   <p className="mt-1 text-xs text-slate-500">
                     {ticket.requester?.name ?? "Pelapor"} · {ticket.category.name}

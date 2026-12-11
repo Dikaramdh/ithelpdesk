@@ -90,7 +90,7 @@ export default function DashboardPage() {
                   <h2 className="text-sm font-bold text-slate-950">Tiket Terbaru</h2>
                   <p className="mt-0.5 text-xs text-slate-500">Permintaan terakhir yang Anda ajukan</p>
                 </div>
-                <Link href="/tickets" className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 hover:underline">
+                <Link href="/tickets" className="inline-flex items-center gap-1 text-xs font-semibold text-[#7A332A] hover:underline">
                   Lihat semua
                   <ArrowRight size={14} />
                 </Link>
@@ -116,7 +116,7 @@ export default function DashboardPage() {
                     >
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 text-xs text-slate-500">
-                          <span className="font-mono font-semibold text-blue-700">{ticket.ticketNumber}</span>
+                          <span className="font-mono font-semibold text-[#7A332A]">{ticket.ticketNumber}</span>
                           <span aria-hidden="true">·</span>
                           <span>{ticket.category.name}</span>
                           <span aria-hidden="true">·</span>
@@ -147,7 +147,7 @@ export default function DashboardPage() {
               </form>
               <Link
                 href="/knowledge"
-                className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-blue-700 hover:underline"
+                className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-[#7A332A] hover:underline"
               >
                 Jelajahi semua artikel
                 <ArrowRight size={14} />

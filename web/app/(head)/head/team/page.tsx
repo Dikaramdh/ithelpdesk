@@ -84,11 +84,11 @@ export default function TeamPage() {
             <div className="mt-5 h-72">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={members}>
-                  <CartesianGrid vertical={false} stroke="#e2e8f0" />
-                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: "#64748b" }} tickLine={false} axisLine={false} />
-                  <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "#64748b" }} tickLine={false} axisLine={false} />
+                  <CartesianGrid vertical={false} stroke="#e7e5e4" />
+                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: "#78716c" }} tickLine={false} axisLine={false} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "#78716c" }} tickLine={false} axisLine={false} />
                   <Tooltip />
-                  <Bar dataKey="completed" name="Tiket Selesai" fill="#1E3A8A" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="completed" name="Tiket Selesai" fill="#6B2D26" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

@@ -36,19 +36,18 @@ const demoAccounts = [
 ];
 
 function BrandLogo({ size = "md" }: { size?: "sm" | "md" }) {
-  const boxClass = size === "sm" ? "h-8 w-8 rounded-lg" : "h-9 w-9 rounded-lg";
+  const boxClass = size === "sm" ? "h-8 w-8 rounded-lg p-0.5" : "h-10 w-10 rounded-xl p-1";
   return (
     <div
-      className={`relative shrink-0 overflow-hidden border border-slate-200/20 bg-[#0F172A] ${boxClass}`}
+      className={`relative shrink-0 overflow-hidden border border-stone-200/80 bg-white shadow-2xs ${boxClass}`}
     >
-      <div className="absolute inset-0 flex items-center justify-center bg-[#1E3A8A] text-white">
+      <div className="absolute inset-0 flex items-center justify-center bg-white text-[#6B2D26]">
         <ShieldCheck size={size === "sm" ? 16 : 18} />
       </div>
       <img
-        src="/images/login_brand_mark_1796733143782.jpg"
-        alt="Logo Jagat Satwa IT Helpdesk"
-        referrerPolicy="no-referrer"
-        className="relative z-10 h-full w-full object-cover"
+        src="/assets/aistudio/image_8216547c.png"
+        alt="Logo Jagat Satwa Nusantara"
+        className="relative z-10 h-full w-full object-contain"
       />
     </div>
   );
@@ -143,8 +142,8 @@ export default function LoginPage() {
   const activeDemoRole = demoAccounts.find((acc) => acc.code === selectedRoleCode);
 
   return (
-    <main className="grid min-h-screen bg-[#F8FAFC] text-slate-900 lg:grid-cols-[1.05fr_0.95fr]">
-      <section className="hidden flex-col justify-between border-r border-slate-200 bg-[#0F172A] p-10 text-white lg:flex xl:p-14">
+    <main className="grid min-h-screen bg-[#FAF8F5] text-stone-900 lg:grid-cols-[1.05fr_0.95fr]">
+      <section className="hidden flex-col justify-between border-r border-stone-200 bg-[#1C1412] p-10 text-white lg:flex xl:p-14">
         <div className="flex items-center justify-between gap-4">
           <Link href="/" className="inline-flex items-center gap-3 whitespace-nowrap">
             <BrandLogo />
@@ -153,7 +152,7 @@ export default function LoginPage() {
 
           <Link
             href="/"
-            className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap text-xs font-medium text-slate-300 transition-colors hover:text-white"
+            className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap text-xs font-medium text-stone-300 transition-colors hover:text-white"
           >
             <ArrowLeft size={14} />
             Beranda
@@ -161,10 +160,10 @@ export default function LoginPage() {
         </div>
 
         <div className="my-auto py-8">
-          <div className="relative aspect-[4/3] w-full max-w-xl overflow-hidden rounded-xl border border-white/10 bg-slate-900">
-            <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-br from-slate-900 via-[#1E3A8A]/70 to-slate-900 p-8 text-white">
-              <Headphones size={34} className="text-blue-200" />
-              <p className="mt-3 text-sm font-semibold text-slate-100">Pusat Operasi IT Jagat Satwa</p>
+          <div className="relative aspect-[4/3] w-full max-w-xl overflow-hidden rounded-xl border border-white/10 bg-[#261B18]">
+            <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-br from-[#1C1412] via-[#6B2D26]/75 to-[#1C1412] p-8 text-white">
+              <Headphones size={34} className="text-[#E89B54]" />
+              <p className="mt-3 text-sm font-semibold text-stone-100">Pusat Operasi IT Jagat Satwa</p>
             </div>
             <img
               src="/images/login_workspace_visual_1796733145755.jpg"
@@ -174,24 +173,24 @@ export default function LoginPage() {
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-t from-[#0F172A]/80 via-[#0F172A]/10 to-transparent"
+              className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-t from-[#1C1412]/80 via-[#1C1412]/15 to-transparent"
             />
           </div>
 
           <div className="mt-7 max-w-lg">
-            <p className="text-xs font-semibold tracking-wide text-blue-300">
+            <p className="text-xs font-semibold tracking-wide text-[#E89B54]">
               Portal Layanan Teknologi Informasi
             </p>
             <h1 className="mt-2.5 text-balance text-2xl font-bold leading-snug tracking-tight text-white xl:text-3xl">
               Satu ruang kerja untuk penanganan kendala IT yang cepat dan terukur.
             </h1>
-            <p className="mt-3 text-sm leading-6 text-slate-300">
+            <p className="mt-3 text-sm leading-6 text-stone-300">
               Laporkan gangguan teknis, pantau target waktu SLA, kelola eskalasi tim, dan akses panduan mandiri sesuai peran Anda.
             </p>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-5 text-xs text-slate-400">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-5 text-xs text-stone-400">
           <span>© {new Date().getFullYear()} Jagat Satwa Nusantara</span>
           <span className="tabular-nums">Respon Kritis 15 Menit · 4 Portal Peran</span>
         </div>
@@ -202,11 +201,11 @@ export default function LoginPage() {
           <div className="mb-8 flex items-center justify-between gap-4 lg:hidden">
             <Link href="/" className="inline-flex items-center gap-2.5 whitespace-nowrap">
               <BrandLogo size="sm" />
-              <span className="text-sm font-bold tracking-tight text-slate-950">Jagat Satwa</span>
+              <span className="text-sm font-bold tracking-tight text-stone-950">Jagat Satwa</span>
             </Link>
             <Link
               href="/"
-              className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-950"
+              className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-xs font-medium text-stone-600 transition-colors hover:bg-stone-100 hover:text-stone-950"
             >
               <ArrowLeft size={14} />
               Beranda
@@ -216,21 +215,21 @@ export default function LoginPage() {
           <div className="mb-6">
             <div className="mb-4 hidden items-center gap-2.5 lg:flex">
               <BrandLogo size="sm" />
-              <div className="flex items-center gap-2 text-xs text-slate-500">
-                <span className="font-semibold text-slate-900">IT Helpdesk</span>
+              <div className="flex items-center gap-2 text-xs text-stone-500">
+                <span className="font-semibold text-stone-900">IT Helpdesk</span>
                 <span aria-hidden="true">·</span>
                 <span>Jagat Satwa Nusantara</span>
               </div>
             </div>
 
-            <h2 className="text-balance text-2xl font-bold tracking-tight text-slate-950">
+            <h2 className="text-balance text-2xl font-bold tracking-tight text-stone-950">
               {mode === "login"
                 ? "Masuk ke Portal"
                 : mode === "forgot"
                   ? "Pemulihan Akun"
                   : "Atur Password Baru"}
             </h2>
-            <p className="mt-1.5 text-sm leading-6 text-slate-500">
+            <p className="mt-1.5 text-sm leading-6 text-stone-500">
               {mode === "login"
                 ? "Masukkan kredensial perusahaan atau pilih peran uji coba di bawah."
                 : mode === "forgot"
@@ -246,15 +245,15 @@ export default function LoginPage() {
             </div>
           )}
 
-          <div className="rounded-xl border border-slate-200/90 bg-white p-6 sm:p-7">
+          <div className="rounded-xl border border-stone-200/90 bg-white p-6 sm:p-7">
             <div key={mode} className="animate-js-panel-enter">
               {mode === "login" && (
                 <form onSubmit={loginForm.handleSubmit(onLogin)} className="space-y-4">
                   <div>
                     <div className="mb-2 flex items-center justify-between gap-2">
-                      <span className="text-xs font-medium text-slate-600">Isi cepat akun demo</span>
+                      <span className="text-xs font-medium text-stone-600">Isi cepat akun demo</span>
                       {activeDemoRole && (
-                        <span className="truncate font-mono text-[11px] text-slate-400">
+                        <span className="truncate font-mono text-[11px] text-stone-400">
                           {activeDemoRole.email}
                         </span>
                       )}
@@ -262,7 +261,7 @@ export default function LoginPage() {
                     <div
                       role="group"
                       aria-label="Pilih peran demo"
-                      className="grid grid-cols-2 gap-1.5 rounded-lg bg-slate-100 p-1 sm:grid-cols-4"
+                      className="grid grid-cols-2 gap-1.5 rounded-lg bg-stone-100 p-1 sm:grid-cols-4"
                     >
                       {demoAccounts.map((acc) => {
                         const isSelected = selectedRoleCode === acc.code;
@@ -273,8 +272,8 @@ export default function LoginPage() {
                             onClick={() => fillDemo(acc.code, acc.email)}
                             className={`min-h-9 whitespace-nowrap rounded-md px-2 py-1.5 text-xs font-medium transition-all ${
                               isSelected
-                                ? "bg-white font-semibold text-slate-950 shadow-sm"
-                                : "text-slate-600 hover:text-slate-950"
+                                ? "bg-white font-semibold text-[#6B2D26] shadow-sm"
+                                : "text-stone-600 hover:text-stone-950"
                             }`}
                           >
                             {acc.role}
@@ -284,10 +283,10 @@ export default function LoginPage() {
                     </div>
                   </div>
 
-                  <div className="border-t border-slate-100 pt-4 space-y-4">
+                  <div className="space-y-4 border-t border-stone-100 pt-4">
                     <Field label="Email" error={loginForm.formState.errors.email?.message}>
                       <div className="relative">
-                        <Mail size={16} className="pointer-events-none absolute left-3.5 top-3.5 text-slate-400" />
+                        <Mail size={16} className="pointer-events-none absolute left-3.5 top-3.5 text-stone-400" />
                         <input
                           {...loginForm.register("email")}
                           type="email"
@@ -300,7 +299,7 @@ export default function LoginPage() {
 
                     <Field label="Password" error={loginForm.formState.errors.password?.message}>
                       <div className="relative">
-                        <LockKeyhole size={16} className="pointer-events-none absolute left-3.5 top-3.5 text-slate-400" />
+                        <LockKeyhole size={16} className="pointer-events-none absolute left-3.5 top-3.5 text-stone-400" />
                         <input
                           {...loginForm.register("password")}
                           type={showPassword ? "text" : "password"}
@@ -311,7 +310,7 @@ export default function LoginPage() {
                         <button
                           type="button"
                           onClick={() => setShowPassword((v) => !v)}
-                          className="absolute right-2 top-1.5 flex h-8 w-8 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+                          className="absolute right-2 top-1.5 flex h-8 w-8 items-center justify-center rounded-md text-stone-400 transition-colors hover:bg-stone-100 hover:text-stone-700"
                           aria-label={showPassword ? "Sembunyikan password" : "Lihat password"}
                         >
                           {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -328,7 +327,7 @@ export default function LoginPage() {
                         setNotice("");
                         setMode("forgot");
                       }}
-                      className="min-h-8 text-xs font-semibold text-blue-700 transition-colors hover:text-blue-900 hover:underline"
+                      className="min-h-8 text-xs font-semibold text-[#7A332A] transition-colors hover:text-[#54211B] hover:underline"
                     >
                       Lupa password?
                     </button>
@@ -344,7 +343,7 @@ export default function LoginPage() {
                 <form onSubmit={forgotForm.handleSubmit(onForgot)} className="space-y-4">
                   <Field label="Email Terdaftar" error={forgotForm.formState.errors.email?.message}>
                     <div className="relative">
-                      <Mail size={16} className="pointer-events-none absolute left-3.5 top-3.5 text-slate-400" />
+                      <Mail size={16} className="pointer-events-none absolute left-3.5 top-3.5 text-stone-400" />
                       <input
                         {...forgotForm.register("email")}
                         type="email"
@@ -377,7 +376,7 @@ export default function LoginPage() {
                 <form onSubmit={resetForm.handleSubmit(onReset)} className="space-y-4">
                   <Field label="Kode Pemulihan" error={resetForm.formState.errors.token?.message}>
                     <div className="relative">
-                      <KeyRound size={16} className="pointer-events-none absolute left-3.5 top-3.5 text-slate-400" />
+                      <KeyRound size={16} className="pointer-events-none absolute left-3.5 top-3.5 text-stone-400" />
                       <input
                         {...resetForm.register("token")}
                         className={`${inputClass} min-h-11 pl-10 font-mono`}
@@ -415,7 +414,7 @@ export default function LoginPage() {
             </div>
           </div>
 
-          <p className="mt-6 text-center text-xs leading-5 text-slate-500">
+          <p className="mt-6 text-center text-xs leading-5 text-stone-500">
             Mengalami kendala akses? Hubungi tim IT Support atau Superadmin unit Anda.
           </p>
         </div>

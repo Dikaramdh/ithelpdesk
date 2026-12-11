@@ -13,16 +13,16 @@ export function PageTitle({
   action?: ReactNode;
 }) {
   return (
-    <div className="mb-6 flex flex-col justify-between gap-4 border-b border-slate-200/80 pb-5 sm:flex-row sm:items-end">
+    <div className="mb-6 flex flex-col justify-between gap-4 border-b border-stone-200/80 pb-5 sm:flex-row sm:items-end">
       <div className="min-w-0">
         {eyebrow && (
-          <p className="mb-1.5 text-xs font-semibold tracking-wide text-blue-700">{eyebrow}</p>
+          <p className="mb-1.5 text-xs font-semibold tracking-wide text-[#7A332A]">{eyebrow}</p>
         )}
-        <h1 className="text-balance text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
+        <h1 className="text-balance text-2xl font-bold tracking-tight text-stone-950 sm:text-3xl">
           {title}
         </h1>
         {description && (
-          <p className="mt-1.5 max-w-2xl text-sm leading-6 text-slate-500">{description}</p>
+          <p className="mt-1.5 max-w-2xl text-sm leading-6 text-stone-500">{description}</p>
         )}
       </div>
       {action && <div className="shrink-0">{action}</div>}
@@ -32,7 +32,7 @@ export function PageTitle({
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
-    <section className={`rounded-xl border border-slate-200/90 bg-white ${className}`}>
+    <section className={`rounded-xl border border-stone-200/90 bg-white ${className}`}>
       {children}
     </section>
   );
@@ -49,9 +49,9 @@ export function Button({
   variant?: "primary" | "secondary" | "ghost" | "danger";
 }) {
   const styles = {
-    primary: "bg-[#1E3A8A] text-white hover:bg-[#172E6E] focus-visible:ring-blue-200",
-    secondary: "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 focus-visible:ring-slate-200",
-    ghost: "text-slate-600 hover:bg-slate-100 focus-visible:ring-slate-200",
+    primary: "bg-[#6B2D26] text-white hover:bg-[#54211B] focus-visible:ring-[#6B2D26]/25",
+    secondary: "border border-stone-200 bg-white text-stone-700 hover:bg-stone-50 focus-visible:ring-stone-200",
+    ghost: "text-stone-600 hover:bg-stone-100 focus-visible:ring-stone-200",
     danger: "bg-rose-600 text-white hover:bg-rose-700 focus-visible:ring-rose-200",
   };
   return (
@@ -78,45 +78,45 @@ export function Field({
   children: ReactNode;
 }) {
   return (
-    <label className="block text-sm font-medium text-slate-700">
-      <span className="mb-1.5 block text-slate-800">{label}</span>
+    <label className="block text-sm font-medium text-stone-700">
+      <span className="mb-1.5 block text-stone-800">{label}</span>
       {children}
-      {hint && !error && <span className="mt-1 block text-xs text-slate-400">{hint}</span>}
+      {hint && !error && <span className="mt-1 block text-xs text-stone-400">{hint}</span>}
       {error && <span className="mt-1 block text-xs font-medium text-rose-600">{error}</span>}
     </label>
   );
 }
 
 export const inputClass =
-  "w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-700 focus:ring-4 focus:ring-blue-100";
+  "w-full rounded-lg border border-stone-200 bg-white px-3.5 py-2.5 text-sm text-stone-900 outline-none transition placeholder:text-stone-400 focus:border-[#6B2D26] focus:ring-4 focus:ring-[#6B2D26]/15";
 
 const STATUS_META: Record<string, { label: string; style: string }> = {
-  OPEN: { label: "Terbuka", style: "border-blue-200 bg-blue-50 text-blue-800" },
+  OPEN: { label: "Terbuka", style: "border-[#E8CFC9] bg-[#FBF4F2] text-[#6B2D26]" },
   IN_PROGRESS: { label: "Diproses", style: "border-amber-200 bg-amber-50 text-amber-800" },
-  PENDING: { label: "Menunggu", style: "border-slate-200 bg-slate-100 text-slate-700" },
+  PENDING: { label: "Menunggu", style: "border-stone-200 bg-stone-100 text-stone-700" },
   RESOLVED: { label: "Selesai", style: "border-emerald-200 bg-emerald-50 text-emerald-800" },
   CLOSED: { label: "Ditutup", style: "border-emerald-200 bg-emerald-50 text-emerald-800" },
   CANCELLED: { label: "Dibatalkan", style: "border-rose-200 bg-rose-50 text-rose-800" },
-  LOW: { label: "Rendah", style: "border-slate-200 bg-slate-50 text-slate-700" },
-  MEDIUM: { label: "Sedang", style: "border-blue-200 bg-blue-50 text-blue-800" },
-  HIGH: { label: "Tinggi", style: "border-amber-200 bg-amber-50 text-amber-800" },
+  LOW: { label: "Rendah", style: "border-stone-200 bg-stone-50 text-stone-700" },
+  MEDIUM: { label: "Sedang", style: "border-amber-200 bg-amber-50 text-amber-800" },
+  HIGH: { label: "Tinggi", style: "border-orange-200 bg-orange-50 text-orange-800" },
   CRITICAL: { label: "Kritis", style: "border-rose-200 bg-rose-50 text-rose-800" },
   APPROVED: { label: "Disetujui", style: "border-emerald-200 bg-emerald-50 text-emerald-800" },
   REJECTED: { label: "Ditolak", style: "border-rose-200 bg-rose-50 text-rose-800" },
-  ACKNOWLEDGED: { label: "Ditinjau", style: "border-blue-200 bg-blue-50 text-blue-800" },
+  ACKNOWLEDGED: { label: "Ditinjau", style: "border-amber-200 bg-amber-50 text-amber-800" },
   COMPLETED: { label: "Selesai", style: "border-emerald-200 bg-emerald-50 text-emerald-800" },
   ACTIVE: { label: "Aktif", style: "border-emerald-200 bg-emerald-50 text-emerald-800" },
-  INACTIVE: { label: "Nonaktif", style: "border-slate-200 bg-slate-100 text-slate-600" },
+  INACTIVE: { label: "Nonaktif", style: "border-stone-200 bg-stone-100 text-stone-600" },
   AVAILABLE: { label: "Tersedia", style: "border-emerald-200 bg-emerald-50 text-emerald-800" },
-  ASSIGNED: { label: "Digunakan", style: "border-blue-200 bg-blue-50 text-blue-800" },
+  ASSIGNED: { label: "Digunakan", style: "border-[#E8CFC9] bg-[#FBF4F2] text-[#6B2D26]" },
   MAINTENANCE: { label: "Perawatan", style: "border-amber-200 bg-amber-50 text-amber-800" },
-  RETIRED: { label: "Pensiun", style: "border-slate-200 bg-slate-100 text-slate-600" },
+  RETIRED: { label: "Pensiun", style: "border-stone-200 bg-stone-100 text-stone-600" },
 };
 
 export function StatusBadge({ value }: { value: string }) {
   const meta = STATUS_META[value] ?? {
     label: value.replaceAll("_", " "),
-    style: "border-slate-200 bg-slate-50 text-slate-700",
+    style: "border-stone-200 bg-stone-50 text-stone-700",
   };
   return (
     <span
@@ -131,12 +131,12 @@ export function LoadingState({ rows = 4 }: { rows?: number }) {
   return (
     <div className="space-y-3 p-5" aria-busy="true" aria-label="Memuat data">
       {Array.from({ length: rows }).map((_, i) => (
-        <div key={i} className="flex items-center justify-between gap-4 rounded-lg border border-slate-100 bg-slate-50/70 px-4 py-3">
+        <div key={i} className="flex items-center justify-between gap-4 rounded-lg border border-stone-100 bg-stone-50/70 px-4 py-3">
           <div className="space-y-2 flex-1">
-            <div className="h-3 w-24 animate-pulse rounded bg-slate-200" />
-            <div className="h-4 w-2/3 animate-pulse rounded bg-slate-200" />
+            <div className="h-3 w-24 animate-pulse rounded bg-stone-200" />
+            <div className="h-4 w-2/3 animate-pulse rounded bg-stone-200" />
           </div>
-          <div className="h-6 w-20 animate-pulse rounded bg-slate-200" />
+          <div className="h-6 w-20 animate-pulse rounded bg-stone-200" />
         </div>
       ))}
     </div>
@@ -154,11 +154,11 @@ export function EmptyState({
 }) {
   return (
     <div className="flex min-h-48 flex-col items-center justify-center px-6 py-10 text-center">
-      <div className="mb-3 rounded-xl border border-slate-200 bg-slate-50 p-3 text-slate-500">
+      <div className="mb-3 rounded-xl border border-stone-200 bg-stone-50 p-3 text-stone-500">
         <Inbox size={20} />
       </div>
-      <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
-      <p className="mt-1 max-w-sm text-sm text-slate-500">{description}</p>
+      <h3 className="text-sm font-semibold text-stone-900">{title}</h3>
+      <p className="mt-1 max-w-sm text-sm text-stone-500">{description}</p>
       {action && <div className="mt-4">{action}</div>}
     </div>
   );
@@ -197,7 +197,7 @@ export function NoticeBanner({ message, onClose }: { message: string; onClose?: 
 }
 
 export function SlaLabel({ dueAt, status }: { dueAt?: string | null; status?: string }) {
-  if (!dueAt) return <span className="text-xs text-slate-400">Tanpa SLA</span>;
+  if (!dueAt) return <span className="text-xs text-stone-400">Tanpa SLA</span>;
   if (status === "RESOLVED" || status === "CLOSED") {
     return <span className="text-xs font-medium text-emerald-700 tabular-nums">Selesai</span>;
   }
@@ -212,7 +212,7 @@ export function SlaLabel({ dueAt, status }: { dueAt?: string | null; status?: st
   }
   const text = hours >= 24 ? `${Math.floor(hours / 24)} hari lagi` : `${hours} jam lagi`;
   return (
-    <span className={`inline-flex items-center gap-1 text-xs font-medium tabular-nums ${hours <= 4 ? "text-amber-700" : "text-slate-600"}`}>
+    <span className={`inline-flex items-center gap-1 text-xs font-medium tabular-nums ${hours <= 4 ? "text-amber-700" : "text-stone-600"}`}>
       <Clock3 size={13} />
       {text}
     </span>
@@ -240,10 +240,10 @@ export function ConfirmDialog({
 }) {
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-slate-950/40 p-4 backdrop-blur-[1px]">
-      <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 shadow-xl">
-        <h2 className="text-base font-bold text-slate-950">{title}</h2>
-        <p className="mt-2 text-sm leading-6 text-slate-600">{description}</p>
+    <div className="fixed inset-0 z-50 grid place-items-center bg-stone-950/40 p-4 backdrop-blur-[1px]">
+      <div className="w-full max-w-md rounded-xl border border-stone-200 bg-white p-6 shadow-xl">
+        <h2 className="text-base font-bold text-stone-950">{title}</h2>
+        <p className="mt-2 text-sm leading-6 text-stone-600">{description}</p>
         <div className="mt-6 flex justify-end gap-2">
           <Button type="button" variant="secondary" onClick={onCancel} disabled={loading}>
             Batal

@@ -138,7 +138,7 @@ export default function SupportTicketDetail() {
     <div>
       <Link
         href="/support/tickets"
-        className="mb-4 inline-flex items-center gap-2 text-sm font-semibold text-slate-500 transition-colors hover:text-blue-800"
+        className="mb-4 inline-flex items-center gap-2 text-sm font-semibold text-stone-500 transition-colors hover:text-[#6B2D26]"
       >
         <ArrowLeft size={16} />
         Kembali ke Tiket Saya
@@ -193,7 +193,7 @@ export default function SupportTicketDetail() {
           <Card>
             <div className="border-b border-slate-100 px-6 py-4">
               <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-                <Clock3 size={18} className="text-blue-700" />
+                <Clock3 size={18} className="text-[#7A332A]" />
                 Timeline Aktivitas
               </h2>
             </div>
@@ -201,7 +201,7 @@ export default function SupportTicketDetail() {
               {ticket.histories?.length ? (
                 ticket.histories.map((item) => (
                   <div key={item.id} className="flex gap-3">
-                    <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-blue-700 ring-4 ring-blue-50" />
+                    <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#6B2D26] ring-4 ring-[#FBF4F2]" />
                     <div>
                       <p className="text-sm font-semibold text-slate-900">
                         {item.description ?? item.action.replaceAll("_", " ")}
@@ -221,7 +221,7 @@ export default function SupportTicketDetail() {
           {ticket.workLogs && ticket.workLogs.length > 0 && (
             <Card className="p-6">
               <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-                <Wrench size={18} className="text-blue-700" />
+                <Wrench size={18} className="text-[#7A332A]" />
                 Catatan Waktu Kerja
               </h2>
               <div className="mt-4 divide-y divide-slate-100">
@@ -244,7 +244,7 @@ export default function SupportTicketDetail() {
 
           <Card className="p-6">
             <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-              <MessageSquare size={18} className="text-blue-700" />
+              <MessageSquare size={18} className="text-[#7A332A]" />
               Komentar dan Catatan
             </h2>
             <div className="mt-4 space-y-3">
@@ -288,7 +288,7 @@ export default function SupportTicketDetail() {
                       key={tpl.label}
                       type="button"
                       onClick={() => messageForm.setValue("body", tpl.body, { shouldValidate: true })}
-                      className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-800"
+                      className="rounded-md border border-stone-200 bg-stone-50 px-2.5 py-1 text-xs font-medium text-stone-700 hover:border-[#D9B6AE] hover:bg-[#FBF4F2] hover:text-[#6B2D26]"
                     >
                       {tpl.label}
                     </button>
@@ -474,7 +474,7 @@ export default function SupportTicketDetail() {
                       </a>
                     )}
                     <a
-                      className="flex items-center gap-2 text-xs font-semibold text-blue-800 hover:underline"
+                      className="flex items-center gap-2 text-xs font-semibold text-[#7A332A] hover:underline"
                       href={item.url ?? "#"}
                       target="_blank"
                       rel="noreferrer"

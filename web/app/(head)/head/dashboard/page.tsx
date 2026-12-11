@@ -16,7 +16,7 @@ type ExecutiveData = {
   attention: { escalations: TicketType[]; breached: TicketType[]; approvals: { id: string; title: string }[] };
 };
 
-const colors = ["#1E3A8A", "#2563EB", "#0284C7", "#6366F1", "#0D9488"];
+const colors = ["#6B2D26", "#C96D27", "#B91C1C", "#8C5230", "#57534E"];
 
 export default function HeadDashboard() {
   const [data, setData] = useState<ExecutiveData | null>(null);
@@ -63,11 +63,11 @@ export default function HeadDashboard() {
               <ChartCard title="Tren Tiket 30 Hari">
                 <ResponsiveContainer width="100%" height={270}>
                   <LineChart data={data.ticketTrend}>
-                    <CartesianGrid vertical={false} stroke="#e2e8f0" />
-                    <XAxis dataKey="date" tick={{ fontSize: 11, fill: "#64748b" }} tickLine={false} axisLine={false} />
-                    <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "#64748b" }} tickLine={false} axisLine={false} />
+                    <CartesianGrid vertical={false} stroke="#e7e5e4" />
+                    <XAxis dataKey="date" tick={{ fontSize: 11, fill: "#78716c" }} tickLine={false} axisLine={false} />
+                    <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "#78716c" }} tickLine={false} axisLine={false} />
                     <Tooltip />
-                    <Line type="monotone" dataKey="total" name="Tiket" stroke="#1E3A8A" strokeWidth={2.5} dot={false} />
+                    <Line type="monotone" dataKey="total" name="Tiket" stroke="#6B2D26" strokeWidth={2.5} dot={false} />
                   </LineChart>
                 </ResponsiveContainer>
               </ChartCard>
@@ -100,11 +100,11 @@ export default function HeadDashboard() {
               <ChartCard title="Tiket Berdasarkan Teknisi">
                 <ResponsiveContainer width="100%" height={270}>
                   <BarChart data={data.byTechnician}>
-                    <CartesianGrid vertical={false} stroke="#e2e8f0" />
-                    <XAxis dataKey="name" tick={{ fontSize: 11, fill: "#64748b" }} tickLine={false} axisLine={false} />
-                    <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "#64748b" }} tickLine={false} axisLine={false} />
+                    <CartesianGrid vertical={false} stroke="#e7e5e4" />
+                    <XAxis dataKey="name" tick={{ fontSize: 11, fill: "#78716c" }} tickLine={false} axisLine={false} />
+                    <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "#78716c" }} tickLine={false} axisLine={false} />
                     <Tooltip />
-                    <Bar dataKey="total" name="Tiket" fill="#1E3A8A" radius={[6, 6, 0, 0]} />
+                    <Bar dataKey="total" name="Tiket" fill="#6B2D26" radius={[6, 6, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </ChartCard>
@@ -119,7 +119,7 @@ export default function HeadDashboard() {
                 <div className="border-t border-slate-100 p-4">
                   <Link
                     href="/head/approvals"
-                    className="flex items-center justify-between text-sm font-semibold text-blue-800 hover:underline tabular-nums"
+                    className="flex items-center justify-between text-sm font-semibold text-[#7A332A] hover:underline tabular-nums"
                   >
                     <span>{data.attention.approvals.length} permintaan persetujuan tertunda</span>
                     <ArrowRight size={16} />
@@ -142,7 +142,7 @@ function Metric({ label, value, icon: Icon }: { label: string; value: string | n
           <p className="text-sm font-medium text-slate-500">{label}</p>
           <p className="mt-2 text-2xl font-bold tracking-tight text-slate-950 tabular-nums">{value}</p>
         </div>
-        <span className="rounded-xl border border-blue-100 bg-blue-50 p-2.5 text-blue-700">
+        <span className="rounded-xl border border-[#E8CFC9] bg-[#FBF4F2] p-2.5 text-[#6B2D26]">
           <Icon size={18} />
         </span>
       </div>
@@ -177,7 +177,7 @@ function Attention({
           <Icon size={16} className="text-rose-600" />
           {title}
         </span>
-        <Link href={href} className="text-xs font-semibold text-blue-800 hover:underline">
+        <Link href={href} className="text-xs font-semibold text-[#7A332A] hover:underline">
           Lihat semua
         </Link>
       </div>
@@ -185,10 +185,10 @@ function Attention({
         <Link
           href={`/head/tickets/${item.id}`}
           key={item.id}
-          className="mt-2.5 flex items-center justify-between gap-3 rounded-lg border border-slate-200/80 bg-slate-50/70 p-3 text-sm transition-colors hover:border-blue-200 hover:bg-blue-50/40"
+          className="mt-2.5 flex items-center justify-between gap-3 rounded-lg border border-stone-200/80 bg-stone-50/70 p-3 text-sm transition-colors hover:border-[#D9B6AE] hover:bg-[#FBF4F2]/60"
         >
-          <span className="truncate font-medium text-slate-800">
-            <span className="mr-2 font-mono text-xs font-semibold text-blue-800">{item.ticketNumber}</span>
+          <span className="truncate font-medium text-stone-800">
+            <span className="mr-2 font-mono text-xs font-semibold text-[#7A332A]">{item.ticketNumber}</span>
             {item.title}
           </span>
           <StatusBadge value={item.priority} />

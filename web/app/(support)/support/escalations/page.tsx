@@ -50,7 +50,7 @@ export default function EscalationsPage() {
                 <div>
                   <Link
                     href={`/support/tickets/${item.ticket.id}`}
-                    className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-blue-800 hover:underline"
+                    className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[#7A332A] hover:underline"
                   >
                     {item.ticket.ticketNumber}
                     <ArrowRight size={13} />

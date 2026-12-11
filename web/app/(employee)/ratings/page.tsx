@@ -125,7 +125,7 @@ function RatingCard({
     <Card className="p-5 sm:p-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <p className="font-mono text-xs font-semibold text-blue-800">{ticket.ticketNumber}</p>
+          <p className="font-mono text-xs font-semibold text-[#7A332A]">{ticket.ticketNumber}</p>
           <h2 className="mt-1 text-base font-bold text-slate-900">{ticket.title}</h2>
           <p className="mt-1 text-xs text-slate-500 tabular-nums">
             Diselesaikan {new Date(ticket.updatedAt).toLocaleDateString("id-ID")}

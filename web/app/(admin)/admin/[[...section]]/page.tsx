@@ -163,11 +163,11 @@ function Dashboard() {
               <div className="mt-5 h-64">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={data.trend}>
-                    <CartesianGrid vertical={false} stroke="#e2e8f0" />
-                    <XAxis dataKey="date" tick={{ fontSize: 11, fill: "#64748b" }} tickLine={false} axisLine={false} />
-                    <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "#64748b" }} tickLine={false} axisLine={false} />
+                    <CartesianGrid vertical={false} stroke="#e7e5e4" />
+                    <XAxis dataKey="date" tick={{ fontSize: 11, fill: "#78716c" }} tickLine={false} axisLine={false} />
+                    <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "#78716c" }} tickLine={false} axisLine={false} />
                     <Tooltip />
-                    <Line type="monotone" dataKey="total" name="Aktivitas" stroke="#1E3A8A" strokeWidth={2.5} />
+                    <Line type="monotone" dataKey="total" name="Aktivitas" stroke="#6B2D26" strokeWidth={2.5} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
@@ -202,7 +202,7 @@ function Stat({ label, value }: { label: string; value: string | number }) {
   return (
     <Card className="p-5">
       <p className="text-sm font-medium text-slate-500">{label}</p>
-      <p className="mt-2 text-2xl font-bold tracking-tight text-[#1E3A8A] tabular-nums">{value}</p>
+      <p className="mt-2 text-2xl font-bold tracking-tight text-[#6B2D26] tabular-nums">{value}</p>
     </Card>
   );
 }
@@ -388,7 +388,7 @@ function Users() {
                             });
                             setModal(true);
                           }}
-                          className="text-xs font-semibold text-blue-800 hover:underline"
+                          className="text-xs font-semibold text-[#7A332A] hover:underline"
                         >
                           Edit
                         </button>
@@ -555,7 +555,7 @@ function Permissions() {
                       <td className="px-5 py-4 text-center" key={role}>
                         <input
                           type="checkbox"
-                          className="h-4 w-4 rounded border-slate-300 text-blue-800 focus:ring-blue-700"
+                          className="h-4 w-4 rounded border-stone-300 accent-[#6B2D26] text-[#6B2D26] focus:ring-[#6B2D26]"
                           checked={row[role]}
                           onChange={() =>
                             setMatrix((current) =>
@@ -690,7 +690,7 @@ function Tickets() {
               <tbody className="divide-y divide-slate-100">
                 {rows.map((ticket) => (
                   <tr key={ticket.id} className="hover:bg-slate-50/70">
-                    <td className="px-5 py-4 font-mono text-xs font-semibold text-blue-800">{ticket.ticketNumber}</td>
+                    <td className="px-5 py-4 font-mono text-xs font-semibold text-[#7A332A]">{ticket.ticketNumber}</td>
                     <td className="px-5 py-4 font-semibold text-slate-900">{ticket.title}</td>
                     <td className="px-5 py-4">
                       <StatusBadge value={ticket.priority} />
@@ -837,7 +837,7 @@ function Sla() {
                         setResponseMinutes(config.responseMinutes);
                         setResolutionMinutes(config.resolutionMinutes);
                       }}
-                      className="text-xs font-semibold text-blue-800 hover:underline"
+                      className="text-xs font-semibold text-[#7A332A] hover:underline"
                     >
                       Ubah Target
                     </button>
@@ -984,7 +984,7 @@ function Workflows() {
                 <button
                   type="button"
                   onClick={() => void toggle(rule.id, rule.isActive)}
-                  className={`h-6 w-11 rounded-full p-1 transition-colors ${rule.isActive ? "bg-blue-700" : "bg-slate-300"}`}
+                  className={`h-6 w-11 rounded-full p-1 transition-colors ${rule.isActive ? "bg-[#6B2D26]" : "bg-stone-300"}`}
                   aria-label="Aktifkan atau nonaktifkan aturan"
                 >
                   <span
@@ -1100,7 +1100,7 @@ function Templates() {
                 key={template.id}
                 onClick={() => setSelected(template.id)}
                 className={`block w-full rounded-lg p-3 text-left text-sm font-medium transition-colors ${
-                  selected === template.id ? "bg-blue-50 font-semibold text-blue-900" : "text-slate-700 hover:bg-slate-50"
+                  selected === template.id ? "bg-[#FBF4F2] font-semibold text-[#6B2D26]" : "text-stone-700 hover:bg-stone-50"
                 }`}
               >
                 {template.name}
@@ -1403,7 +1403,7 @@ function Assets() {
             <tbody className="divide-y divide-slate-100">
               {data.assets.map((asset) => (
                 <tr key={asset.id} className="hover:bg-slate-50/70">
-                  <td className="px-5 py-4 font-mono text-xs font-semibold text-blue-800">{asset.assetTag}</td>
+                  <td className="px-5 py-4 font-mono text-xs font-semibold text-[#7A332A]">{asset.assetTag}</td>
                   <td className="px-5 py-4 font-semibold text-slate-900">{asset.name}</td>
                   <td className="px-5 py-4 text-slate-600">{asset.type}</td>
                   <td className="px-5 py-4 text-slate-700">{asset.custodian?.name ?? "-"}</td>
@@ -1525,7 +1525,7 @@ function Audit() {
                     {new Date(log.createdAt).toLocaleString("id-ID")}
                   </td>
                   <td className="px-5 py-4 font-medium text-slate-800">{log.actor?.name ?? "Sistem"}</td>
-                  <td className="px-5 py-4 font-mono text-xs font-semibold text-blue-800">{log.action}</td>
+                  <td className="px-5 py-4 font-mono text-xs font-semibold text-[#7A332A]">{log.action}</td>
                   <td className="px-5 py-4 text-slate-700">{log.entity}</td>
                   <td className="px-5 py-4 font-mono text-xs text-slate-500">{log.ipAddress ?? "-"}</td>
                 </tr>
@@ -1657,7 +1657,7 @@ function Backup() {
                     <td className="px-5 py-4 text-right">
                       <button
                         onClick={() => setConfirmRestore(item)}
-                        className="text-xs font-semibold text-blue-800 hover:underline"
+                        className="text-xs font-semibold text-[#7A332A] hover:underline"
                       >
                         Pulihkan
                       </button>
@@ -1757,7 +1757,7 @@ function SettingsPage() {
   );
 }
 
-const CHART_COLORS = ["#1E3A8A", "#2563EB", "#0284C7", "#6366F1", "#0D9488"];
+const CHART_COLORS = ["#6B2D26", "#C96D27", "#B91C1C", "#8C5230", "#57534E"];
 
 function Reports() {
   const { data, loading, error, load } = useAdminData<{
@@ -1775,11 +1775,11 @@ function Reports() {
             <div className="mt-5 h-72">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={data.volume}>
-                  <CartesianGrid vertical={false} stroke="#e2e8f0" />
-                  <XAxis dataKey="month" tick={{ fontSize: 11, fill: "#64748b" }} tickLine={false} axisLine={false} />
-                  <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "#64748b" }} tickLine={false} axisLine={false} />
+                  <CartesianGrid vertical={false} stroke="#e7e5e4" />
+                  <XAxis dataKey="month" tick={{ fontSize: 11, fill: "#78716c" }} tickLine={false} axisLine={false} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "#78716c" }} tickLine={false} axisLine={false} />
                   <Tooltip />
-                  <Bar dataKey="total" name="Tiket" fill="#1E3A8A" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="total" name="Tiket" fill="#6B2D26" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -1853,12 +1853,12 @@ function Notifications() {
           <Card>
             <div className="divide-y divide-slate-100">
               {data.notifications.map((item) => (
-                <div key={item.id} className={`flex gap-4 p-5 ${item.readAt ? "" : "bg-blue-50/40"}`}>
+                <div key={item.id} className={`flex gap-4 p-5 ${item.readAt ? "" : "bg-[#FBF4F2]/60"}`}>
                   <div
                     className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border ${
                       item.readAt
-                        ? "border-slate-200 bg-slate-50 text-slate-500"
-                        : "border-blue-200 bg-blue-50 text-blue-700"
+                        ? "border-stone-200 bg-stone-50 text-stone-500"
+                        : "border-[#E8CFC9] bg-[#FBF4F2] text-[#7A332A]"
                     }`}
                   >
                     <ShieldAlert size={18} />
@@ -1874,7 +1874,7 @@ function Notifications() {
                     {!item.readAt && (
                       <button
                         onClick={() => void read(item.id)}
-                        className="mt-2 text-xs font-semibold text-blue-800 hover:underline"
+                        className="mt-2 text-xs font-semibold text-[#7A332A] hover:underline"
                       >
                         Tandai dibaca
                       </button>

@@ -51,7 +51,7 @@ export default function SuggestArticle() {
     <div>
       <Link
         href="/support/knowledge"
-        className="mb-4 inline-flex items-center gap-2 text-sm font-semibold text-slate-500 transition-colors hover:text-blue-800"
+        className="mb-4 inline-flex items-center gap-2 text-sm font-semibold text-stone-500 transition-colors hover:text-[#7A332A]"
       >
         <ArrowLeft size={16} />
         Kembali ke Knowledge Base

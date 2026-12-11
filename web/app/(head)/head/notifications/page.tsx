@@ -78,12 +78,12 @@ export default function HeadNotifications() {
         <Card>
           <div className="divide-y divide-slate-100">
             {items.map((item) => (
-              <div key={item.id} className={`flex gap-4 p-5 ${item.readAt ? "" : "bg-blue-50/40"}`}>
+              <div key={item.id} className={`flex gap-4 p-5 ${item.readAt ? "" : "bg-[#FBF4F2]/60"}`}>
                 <div
                   className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border ${
                     item.readAt
-                      ? "border-slate-200 bg-slate-50 text-slate-500"
-                      : "border-blue-200 bg-blue-50 text-blue-700"
+                      ? "border-stone-200 bg-stone-50 text-stone-500"
+                      : "border-[#E8CFC9] bg-[#FBF4F2] text-[#7A332A]"
                   }`}
                 >
                   <ShieldAlert size={18} />
@@ -99,7 +99,7 @@ export default function HeadNotifications() {
                   {item.ticketId && (
                     <Link
                       href={`/head/tickets/${item.ticketId}`}
-                      className="mt-2 inline-block text-xs font-semibold text-blue-800 hover:underline"
+                      className="mt-2 inline-block text-xs font-semibold text-[#7A332A] hover:underline"
                     >
                       Buka tiket
                     </Link>
@@ -108,7 +108,7 @@ export default function HeadNotifications() {
                 {!item.readAt && (
                   <button
                     onClick={() => void read(item.id)}
-                    className="self-start text-xs font-semibold text-blue-800 hover:underline"
+                    className="self-start text-xs font-semibold text-[#7A332A] hover:underline"
                   >
                     Tandai dibaca
                   </button>

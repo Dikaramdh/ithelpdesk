@@ -59,11 +59,11 @@ export default function ReportsPage() {
               <div className="mt-5 h-72">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={data.performance}>
-                    <CartesianGrid vertical={false} stroke="#e2e8f0" />
-                    <XAxis dataKey="date" tick={{ fontSize: 11, fill: "#64748b" }} tickLine={false} axisLine={false} />
-                    <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "#64748b" }} tickLine={false} axisLine={false} />
+                    <CartesianGrid vertical={false} stroke="#e7e5e4" />
+                    <XAxis dataKey="date" tick={{ fontSize: 11, fill: "#78716c" }} tickLine={false} axisLine={false} />
+                    <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "#78716c" }} tickLine={false} axisLine={false} />
                     <Tooltip />
-                    <Line type="monotone" dataKey="completed" name="Selesai" stroke="#1E3A8A" strokeWidth={2.5} dot={{ r: 4 }} />
+                    <Line type="monotone" dataKey="completed" name="Selesai" stroke="#6B2D26" strokeWidth={2.5} dot={{ r: 4 }} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
@@ -79,7 +79,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   return (
     <Card className="p-5">
       <p className="text-sm font-medium text-slate-500">{label}</p>
-      <p className="mt-2 text-2xl font-bold tracking-tight text-[#1E3A8A] tabular-nums">{value}</p>
+      <p className="mt-2 text-2xl font-bold tracking-tight text-[#6B2D26] tabular-nums">{value}</p>
     </Card>
   );
 }

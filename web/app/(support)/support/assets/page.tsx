@@ -108,13 +108,13 @@ export default function AssetsPage() {
             <tbody className="divide-y divide-slate-100">
               {assets.map((asset) => (
                 <tr key={asset.id} className="hover:bg-slate-50/70">
-                  <td className="px-5 py-4 font-mono text-xs font-semibold text-blue-800">{asset.assetTag}</td>
+                  <td className="px-5 py-4 font-mono text-xs font-semibold text-[#7A332A]">{asset.assetTag}</td>
                   <td className="px-5 py-4 font-semibold text-slate-900">
                     {asset.custodian?.name ?? "Gudang IT"}
                   </td>
                   <td className="px-5 py-4 text-slate-800">
                     <span className="inline-flex items-center gap-2">
-                      <Laptop size={15} className="shrink-0 text-blue-700" />
+                      <Laptop size={15} className="shrink-0 text-[#7A332A]" />
                       {asset.name}
                     </span>
                   </td>

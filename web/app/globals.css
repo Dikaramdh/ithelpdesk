@@ -6,8 +6,8 @@
 }
 
 :root {
-  --background: #f8fafc;
-  --foreground: #0f172a;
+  --background: #faf8f5;
+  --foreground: #1c1412;
 }
 
 body {
@@ -91,7 +91,7 @@ html {
 }
 
 * {
-  scrollbar-color: #cbd5e1 transparent;
+  scrollbar-color: #d6d3d1 transparent;
 }
 
 button, a, input, select, textarea {

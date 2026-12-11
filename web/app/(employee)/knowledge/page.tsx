@@ -103,10 +103,10 @@ export default function KnowledgePage() {
         <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
           {articles.map((article) => (
             <Link href={`/knowledge/${article.slug}`} key={article.id}>
-              <Card className="flex h-full flex-col justify-between p-5 transition-colors hover:border-blue-300 hover:bg-blue-50/20">
+              <Card className="flex h-full flex-col justify-between p-5 transition-colors hover:border-[#D9B6AE] hover:bg-[#FBF4F2]/40">
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-2 text-xs font-semibold text-blue-800">
+                    <span className="inline-flex items-center gap-2 text-xs font-semibold text-[#7A332A]">
                       <BookOpen size={15} />
                       {article.category.name}
                     </span>

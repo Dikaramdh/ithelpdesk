@@ -142,7 +142,7 @@ function ApprovalCard({
     <Card className="p-5">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
         <div>
-          <p className="font-mono text-xs font-semibold text-blue-800">{item.ticketNumber}</p>
+          <p className="font-mono text-xs font-semibold text-[#7A332A]">{item.ticketNumber}</p>
           <h2 className="mt-1 text-base font-bold text-slate-900">{item.title}</h2>
           <p className="mt-1 text-xs text-slate-500 tabular-nums">
             Pemohon: {item.requester} · {new Date(item.createdAt).toLocaleString("id-ID")}
