@@ -166,7 +166,7 @@ export default function LoginPage() {
               <p className="mt-3 text-sm font-semibold text-stone-100">Pusat Operasi IT Jagat Satwa</p>
             </div>
             <img
-              src="/images/login_workspace_visual_1796733145755.jpg"
+              src="/images/hams.jpg"
               alt="Ruang kerja operasional IT Helpdesk Jagat Satwa Nusantara"
               referrerPolicy="no-referrer"
               className="relative z-10 h-full w-full object-cover"

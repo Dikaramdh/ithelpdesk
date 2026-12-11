@@ -643,9 +643,22 @@ supportRouter.post("/tickets/:id/resolve", async (request, response) => {
   response.json({ data: { ticket: presentTicket(ticket, true) } });
 });
 
-supportRouter.post("/tickets/:id/knowledge-suggestion", (request, response) => {
+supportRouter.post("/tickets/:id/knowledge-suggestion", async (request, response) => {
   const { id } = ticketIdParam.parse(request.params);
   const input = z.object({ title: z.string().trim().min(5), content: z.string().trim().min(10) }).parse(request.body);
+  if (!useInMemoryStore()) {
+    const [ticket, category] = await Promise.all([
+      prisma.ticket.findUnique({ where: { id }, select: { id: true } }),
+      prisma.knowledgeCategory.findFirst({ orderBy: { name: "asc" } }),
+    ]);
+    if (!ticket) throw new AuthError("Tiket tidak ditemukan", 404, "TICKET_NOT_FOUND");
+    if (!category) throw new AuthError("Kategori Knowledge Base belum tersedia", 400, "KNOWLEDGE_CATEGORY_NOT_FOUND");
+    const proposal = await prisma.knowledgeProposal.create({
+      data: { type: "NEW", title: input.title, content: input.content, categoryId: category.id, authorId: request.auth!.id },
+    });
+    return response.status(201).json({ data: { proposal } });
+  }
+
   const ticket = store.tickets.find((t) => t.id === id);
   if (!ticket) throw new AuthError("Tiket tidak ditemukan", 404, "TICKET_NOT_FOUND");
   const proposal = {
@@ -803,10 +816,31 @@ supportRouter.get("/reports/me", async (request, response) => {
   });
 });
 
-supportRouter.get("/knowledge/articles", (request, response) => {
+supportRouter.get("/knowledge/articles", async (request, response) => {
   const search = typeof request.query.search === "string" ? request.query.search.trim().toLowerCase() : "";
   const categoryId = typeof request.query.categoryId === "string" ? request.query.categoryId.trim() : "";
+  if (!useInMemoryStore()) {
+    const rows = await prisma.knowledgeArticle.findMany({
+      where: {
+        status: "PUBLISHED",
+        ...(categoryId ? { categoryId } : {}),
+        ...(search ? { OR: [
+          { title: { contains: search, mode: "insensitive" } },
+          { summary: { contains: search, mode: "insensitive" } },
+          { content: { contains: search, mode: "insensitive" } },
+        ] } : {}),
+      },
+      include: { category: { select: { id: true, name: true } } },
+      orderBy: { updatedAt: "desc" },
+    });
+    return response.json({ data: { articles: rows.map((a) => ({
+      id: a.id, title: a.title, slug: a.slug, summary: a.summary ?? a.content.slice(0, 140),
+      content: a.content, category: a.category, updatedAt: a.updatedAt.toISOString(),
+    })) } });
+  }
+
   const articles = store.knowledgeArticles
+    .filter((a) => a.status === "PUBLISHED")
     .filter((a) => !categoryId || a.categoryId === categoryId)
     .filter((a) => !search || a.title.toLowerCase().includes(search) || a.content.toLowerCase().includes(search))
     .map((a) => ({
@@ -821,8 +855,17 @@ supportRouter.get("/knowledge/articles", (request, response) => {
   response.json({ data: { articles } });
 });
 
-supportRouter.post("/knowledge/suggestions", (request, response) => {
+supportRouter.post("/knowledge/suggestions", async (request, response) => {
   const input = z.object({ title: z.string().trim().min(5).max(200), categoryId: z.string().uuid(), content: z.string().trim().min(30) }).parse(request.body);
+  if (!useInMemoryStore()) {
+    const category = await prisma.knowledgeCategory.findUnique({ where: { id: input.categoryId } });
+    if (!category) throw new AuthError("Kategori pengetahuan tidak ditemukan", 400, "INVALID_CATEGORY");
+    const proposal = await prisma.knowledgeProposal.create({
+      data: { type: "NEW", title: input.title, content: input.content, categoryId: input.categoryId, authorId: request.auth!.id },
+    });
+    return response.status(201).json({ data: { proposal } });
+  }
+
   const category = store.knowledgeCategories.find((c) => c.id === input.categoryId);
   if (!category) throw new AuthError("Kategori pengetahuan tidak ditemukan", 400, "INVALID_CATEGORY");
   const proposal = {
@@ -840,8 +883,17 @@ supportRouter.post("/knowledge/suggestions", (request, response) => {
   response.status(201).json({ data: { proposal } });
 });
 
-supportRouter.post("/knowledge/articles/:slug/revisions", (request, response) => {
+supportRouter.post("/knowledge/articles/:slug/revisions", async (request, response) => {
   const input = z.object({ title: z.string().min(5), content: z.string().min(30), reason: z.string().min(10) }).parse(request.body);
+  if (!useInMemoryStore()) {
+    const article = await prisma.knowledgeArticle.findFirst({ where: { slug: request.params.slug, status: "PUBLISHED" } });
+    if (!article) throw new AuthError("Artikel tidak ditemukan", 404, "ARTICLE_NOT_FOUND");
+    const proposal = await prisma.knowledgeProposal.create({
+      data: { type: "REVISION", articleId: article.id, title: input.title, content: input.content, reason: input.reason, categoryId: article.categoryId, authorId: request.auth!.id },
+    });
+    return response.status(201).json({ data: { proposal } });
+  }
+
   const article = store.knowledgeArticles.find((a) => a.slug === request.params.slug);
   if (!article) throw new AuthError("Artikel tidak ditemukan", 404, "ARTICLE_NOT_FOUND");
   const proposal = {

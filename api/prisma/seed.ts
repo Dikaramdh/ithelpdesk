@@ -100,7 +100,15 @@ async function main() {
     }
   }
 
-  const knowledgeCategory = await prisma.knowledgeCategory.upsert({ where: { name: "Panduan Dasar" }, update: {}, create: { name: "Panduan Dasar", description: "Panduan umum untuk pengguna layanan IT." } });
+  const knowledgeCategories = [
+    ["Panduan Dasar", "Panduan umum akun, email, dan aplikasi internal."],
+    ["Jaringan & VPN", "Panduan koneksi Wi-Fi operasional dan VPN."],
+    ["Perangkat Keras", "Troubleshooting laptop, printer, dan perangkat pendukung."],
+  ] as const;
+  const knowledgeCategory = await prisma.knowledgeCategory.upsert({ where: { name: knowledgeCategories[0][0] }, update: { description: knowledgeCategories[0][1] }, create: { name: knowledgeCategories[0][0], description: knowledgeCategories[0][1] } });
+  for (const [name, description] of knowledgeCategories.slice(1)) {
+    await prisma.knowledgeCategory.upsert({ where: { name }, update: { description }, create: { name, description } });
+  }
   const article = await prisma.knowledgeArticle.upsert({
     where: { slug: "panduan-reset-password-akun" },
     update: { summary: "Langkah mandiri untuk memulihkan akses akun melalui menu Lupa Password atau pengajuan tiket akses." },

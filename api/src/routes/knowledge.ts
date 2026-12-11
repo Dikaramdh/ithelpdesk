@@ -11,10 +11,32 @@ knowledgeRouter.get("/categories", requireAuth, async (_request, response) => {
   if (useInMemoryStore()) {
     return response.json({ data: { categories: store.knowledgeCategories } });
   }
-  const categories = await prisma.knowledgeCategory.findMany({
+  let categories = await prisma.knowledgeCategory.findMany({
     select: { id: true, name: true, description: true },
     orderBy: { name: "asc" },
   });
+
+  // Development databases may have the schema but not have been seeded yet.
+  // Provision the standard Knowledge Base categories so the suggestion form
+  // is usable immediately and the returned IDs are valid for submissions.
+  if (categories.length === 0) {
+    const defaults = [
+      ["Panduan Dasar", "Panduan umum akun, email, dan aplikasi internal."],
+      ["Jaringan & VPN", "Panduan koneksi Wi-Fi operasional dan VPN."],
+      ["Perangkat Keras", "Troubleshooting laptop, printer, dan perangkat pendukung."],
+    ] as const;
+    for (const [name, description] of defaults) {
+      await prisma.knowledgeCategory.upsert({
+        where: { name },
+        update: { description },
+        create: { name, description },
+      });
+    }
+    categories = await prisma.knowledgeCategory.findMany({
+      select: { id: true, name: true, description: true },
+      orderBy: { name: "asc" },
+    });
+  }
   response.json({ data: { categories } });
 });
 

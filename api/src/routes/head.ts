@@ -613,7 +613,19 @@ headRouter.post("/policy-proposals", (request, response) => {
   response.status(201).json({ data: { proposal: item } });
 });
 
-headRouter.get("/knowledge/proposals", (_request, response) => {
+headRouter.get("/knowledge/proposals", async (_request, response) => {
+  if (!useInMemoryStore()) {
+    const rows = await prisma.knowledgeProposal.findMany({
+      where: { status: "PENDING" },
+      include: { author: { select: { name: true } } },
+      orderBy: { createdAt: "asc" },
+    });
+    return response.json({ data: { proposals: rows.map((p) => ({
+      id: p.id, title: p.title, content: p.content, status: p.status,
+      createdAt: p.createdAt.toISOString(), author: p.author,
+    })) } });
+  }
+
   const proposals = store.knowledgeProposals
     .filter((p) => p.status === "PENDING")
     .map((p) => ({
@@ -627,9 +639,28 @@ headRouter.get("/knowledge/proposals", (_request, response) => {
   response.json({ data: { proposals } });
 });
 
-headRouter.post("/knowledge/proposals/:id/decide", (request, response) => {
+headRouter.post("/knowledge/proposals/:id/decide", async (request, response) => {
   const { id } = idParam.parse(request.params);
   const input = z.object({ status: z.enum(["APPROVED", "REVISION_REQUIRED", "REJECTED"]), note: z.string().trim().min(5) }).parse(request.body);
+  if (!useInMemoryStore()) {
+    const proposal = await prisma.knowledgeProposal.findUnique({ where: { id } });
+    if (!proposal) throw new AuthError("Usulan tidak ditemukan", 404, "PROPOSAL_NOT_FOUND");
+    if (proposal.status !== "PENDING") throw new AuthError("Usulan sudah diproses", 409, "PROPOSAL_ALREADY_DECIDED");
+    const now = new Date();
+    await prisma.$transaction(async (tx) => {
+      if (input.status === "APPROVED" && proposal.type === "REVISION" && proposal.articleId) {
+        await tx.knowledgeArticle.update({ where: { id: proposal.articleId }, data: { title: proposal.title, content: proposal.content, summary: proposal.content.slice(0, 140), updatedAt: now } });
+      } else if (input.status === "APPROVED") {
+        const base = proposal.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "artikel-knowledge-base";
+        await tx.knowledgeArticle.create({
+          data: { title: proposal.title, slug: `${base}-${Date.now().toString().slice(-6)}`, summary: proposal.content.slice(0, 140), content: proposal.content, status: "PUBLISHED", categoryId: proposal.categoryId, authorId: proposal.authorId, publishedAt: now },
+        });
+      }
+      await tx.knowledgeProposal.update({ where: { id }, data: { status: input.status, note: input.note } });
+    });
+    return response.json({ data: { proposal: { ...proposal, status: input.status, note: input.note } } });
+  }
+
   const proposal = store.knowledgeProposals.find((p) => p.id === id);
   if (!proposal) throw new AuthError("Usulan tidak ditemukan", 404, "PROPOSAL_NOT_FOUND");
   proposal.status = input.status;

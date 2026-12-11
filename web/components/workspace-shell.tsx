@@ -115,7 +115,7 @@ export function WorkspaceShell({
           <Link href={homeHref} onClick={() => setSidebarOpen(false)} className="flex min-w-0 items-center gap-3">
             <span className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-lg border border-white/15 bg-white p-0.5 shadow-xs">
               <img
-                src="/assets/aistudio/image_8216547c.png"
+                src="/images/jsnn.jpg"
                 alt="Logo Jagat Satwa Nusantara"
                 className="h-full w-full object-contain"
               />

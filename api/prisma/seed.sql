@@ -99,7 +99,9 @@ FROM (VALUES
 WHERE NOT EXISTS (SELECT 1 FROM "TicketAssignment" a WHERE a."ticketId" = v.ticket_id::uuid AND a."assigneeId" = v.assignee_id::uuid);
 
 INSERT INTO "KnowledgeCategory" ("id", "name", "description") VALUES
-  ('70000000-0000-0000-0000-000000000001', 'Panduan Dasar', 'Panduan umum untuk pengguna layanan IT.')
+  ('70000000-0000-0000-0000-000000000001', 'Panduan Dasar', 'Panduan umum untuk pengguna layanan IT.'),
+  ('70000000-0000-0000-0000-000000000004', 'Jaringan & VPN', 'Panduan koneksi Wi-Fi operasional dan VPN.'),
+  ('70000000-0000-0000-0000-000000000005', 'Perangkat Keras', 'Troubleshooting laptop, printer, dan perangkat pendukung.')
 ON CONFLICT ("name") DO UPDATE SET "description" = EXCLUDED."description";
 
 INSERT INTO "KnowledgeArticle" ("id", "title", "slug", "content", "status", "categoryId", "authorId", "publishedAt", "updatedAt") VALUES

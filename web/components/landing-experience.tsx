@@ -758,7 +758,7 @@ export function LandingExperience() {
                 <p className="mt-3 text-center text-sm font-semibold">Pusat Operasi IT Jagat Satwa Nusantara</p>
               </div>
               <img
-                src="/images/hero_helpdesk_operations_1796730211921.jpg"
+                src="/images/enterprise.webp"
                 alt="Pusat operasi IT Helpdesk Jagat Satwa Nusantara"
                 referrerPolicy="no-referrer"
                 className="relative z-10 h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.02]"
