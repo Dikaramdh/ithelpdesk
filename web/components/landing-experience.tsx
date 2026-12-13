@@ -180,6 +180,14 @@ const workflowSteps = [
   },
 ];
 
+const documentationPhotos = [
+  { src: "/images/jsn.jpg", alt: "Dokumentasi operasional Jagat Satwa Nusantara", label: "Operasional" },
+  { src: "/images/hams.jpg", alt: "Dokumentasi lingkungan kerja Jagat Satwa Nusantara", label: "Lingkungan Kerja" },
+  { src: "/images/team.jpeg", alt: "Dokumentasi aktivitas tim Jagat Satwa Nusantara", label: "Aktivitas Tim" },
+  { src: "/images/hebat.jpg", alt: "Dokumentasi tim it support Jagat Satwa Nusantara", label: "Bengkel IT" },
+  { src: "/images/umi.jpg", alt: "Dokumentasi fasilitas Jagat Satwa Nusantara", label: "Fasilitas" },
+];
+
 const slaTargets = [
   {
     priority: "Kritis",
@@ -649,6 +657,9 @@ export function LandingExperience() {
             <a href="#alur-kerja" className="shrink-0 whitespace-nowrap transition-colors hover:text-[#6B2D26]">
               Alur Kerja
             </a>
+            <a href="#dokumentasi" className="shrink-0 whitespace-nowrap transition-colors hover:text-[#6B2D26]">
+              Dokumentasi
+            </a>
             <a href="#target-sla" className="shrink-0 whitespace-nowrap transition-colors hover:text-[#6B2D26]">
               Target SLA
             </a>
@@ -689,6 +700,7 @@ export function LandingExperience() {
               {[
                 { href: "#layanan", label: "Layanan & Kapabilitas" },
                 { href: "#alur-kerja", label: "Alur Kerja Tiket" },
+                { href: "#dokumentasi", label: "Dokumentasi" },
                 { href: "#target-sla", label: "Target SLA" },
                 { href: "#bantuan", label: "Pusat Bantuan" },
               ].map((item) => (
@@ -837,6 +849,41 @@ export function LandingExperience() {
                     <p className="mt-2 text-sm leading-6 text-stone-600">{step.desc}</p>
                   </div>
                 </ScrollRevealItem>
+              ))}
+            </div>
+          </div>
+        </Scroll3DSection>
+
+        <Scroll3DSection id="dokumentasi" preset="workflow" reducedMotion={reducedMotion} className="overflow-hidden border-t border-stone-200 bg-[#FAF8F5] py-14 sm:py-16">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <ScrollRevealItem direction="left" reducedMotion={reducedMotion}>
+              <p className="text-xs font-semibold tracking-wide text-[#7A332A]">Dokumentasi</p>
+              <h2 className="mt-2 text-2xl font-bold tracking-tight text-stone-950 sm:text-3xl">
+                Sekilas aktivitas dan lingkungan Jagat Satwa Nusantara
+              </h2>
+              <p className="mt-3 max-w-2xl text-sm leading-6 text-stone-600">
+                Galeri dokumentasi yang bergerak terus untuk memperkenalkan aktivitas, fasilitas, dan lingkungan operasional kami.
+              </p>
+            </ScrollRevealItem>
+          </div>
+
+          <div className="relative mt-8 overflow-hidden" aria-label="Galeri dokumentasi foto">
+            <div className="landing-gallery-track flex w-max gap-4 px-4 sm:gap-5 sm:px-6">
+              {[...documentationPhotos, ...documentationPhotos].map((photo, index) => (
+                <figure
+                  key={`${photo.src}-${index}`}
+                  aria-hidden={index >= documentationPhotos.length}
+                  className="group relative h-52 w-72 shrink-0 overflow-hidden rounded-xl border border-stone-200 bg-white shadow-sm sm:h-64 sm:w-[22rem]"
+                >
+                  <img
+                    src={photo.src}
+                    alt={index >= documentationPhotos.length ? "" : photo.alt}
+                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                  <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent px-4 pb-4 pt-12 text-sm font-semibold text-white">
+                    {photo.label}
+                  </figcaption>
+                </figure>
               ))}
             </div>
           </div>

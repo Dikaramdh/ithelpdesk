@@ -74,6 +74,24 @@ html {
   }
 }
 
+@keyframes js-gallery-scroll {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.landing-gallery-track {
+  animation: js-gallery-scroll 34s linear infinite;
+  will-change: transform;
+}
+
+.landing-gallery-track:hover {
+  animation-play-state: paused;
+}
+
 .animate-js-cube {
   animation: js-cube-tilt 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }

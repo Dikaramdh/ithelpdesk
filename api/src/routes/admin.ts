@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import bcrypt from "bcryptjs";
+import { UserStatus, type Prisma } from "@prisma/client";
 import { Router } from "express";
 import { z } from "zod";
 import { AuthError } from "../auth/service";
@@ -20,6 +21,22 @@ export const adminRouter = Router();
 adminRouter.use(requireAuth, requireRoles("SUPERADMIN"));
 
 const idParam = z.object({ id: z.string().uuid() });
+
+type PrismaAdminUser = Prisma.UserGetPayload<{ include: { role: true; department: true } }>;
+
+function presentPrismaUser(user: PrismaAdminUser) {
+  return {
+    id: user.id,
+    employeeNumber: user.employeeNumber,
+    name: user.name,
+    email: user.email,
+    phone: user.phone,
+    status: user.status,
+    role: { code: user.role.code, name: user.role.name },
+    department: user.department ? { id: user.department.id, code: user.department.code, name: user.department.name } : null,
+    notificationPreferences: user.notificationPreferences,
+  };
+}
 
 adminRouter.get("/dashboard", (_request, response) => {
   const activity = store.auditLogs.slice(0, 10).map((log) => ({
@@ -160,9 +177,59 @@ adminRouter.post("/users", async (request, response) => {
   response.status(201).json({ data: { user: presentStoreUser(newUser) } });
 });
 
-adminRouter.put("/users/:id", (request, response) => {
+adminRouter.put("/users/:id", async (request, response) => {
   const { id } = idParam.parse(request.params);
   const input = adminUserSchema.parse(request.body);
+
+  if (!useInMemoryStore()) {
+    const [user, role, department, existing] = await Promise.all([
+      prisma.user.findUnique({ where: { id } }),
+      prisma.role.findUnique({ where: { code: input.roleCode } }),
+      prisma.department.findUnique({ where: { id: input.departmentId } }),
+      prisma.user.findFirst({
+        where: {
+          OR: [{ email: input.email }, { employeeNumber: input.employeeNumber }],
+          NOT: { id },
+        },
+      }),
+    ]);
+    if (!user) throw new AuthError("Pengguna tidak ditemukan", 404, "USER_NOT_FOUND");
+    if (!role) throw new AuthError("Role tidak ditemukan", 400, "INVALID_ROLE");
+    if (!department) throw new AuthError("Departemen tidak ditemukan", 400, "INVALID_DEPARTMENT");
+    if (existing) throw new AuthError("Email atau nomor karyawan sudah digunakan pengguna lain", 409, "USER_EXISTS");
+
+    const updated = await prisma.user.update({
+      where: { id },
+      data: {
+        name: input.name,
+        email: input.email,
+        employeeNumber: input.employeeNumber,
+        roleId: role.id,
+        departmentId: department.id,
+        phone: input.phone ?? null,
+      },
+      include: { role: true, department: true },
+    });
+    recordAudit(request.auth!.id, "USER_UPDATED", "User", id, null, request.ip);
+    return response.json({
+      data: {
+        user: {
+          id: updated.id,
+          employeeNumber: updated.employeeNumber,
+          name: updated.name,
+          email: updated.email,
+          phone: updated.phone,
+          status: updated.status,
+          role: { code: updated.role.code, name: updated.role.name },
+          department: updated.department
+            ? { id: updated.department.id, code: updated.department.code, name: updated.department.name }
+            : null,
+          notificationPreferences: updated.notificationPreferences,
+        },
+      },
+    });
+  }
+
   const user = store.users.find((u) => u.id === id);
   if (!user) throw new AuthError("Pengguna tidak ditemukan", 404, "USER_NOT_FOUND");
   if (!store.departments.some((d) => d.id === input.departmentId)) {
@@ -181,8 +248,15 @@ adminRouter.put("/users/:id", (request, response) => {
   response.json({ data: { user: presentStoreUser(user) } });
 });
 
-adminRouter.post("/users/:id/activate", (request, response) => {
+adminRouter.post("/users/:id/activate", async (request, response) => {
   const { id } = idParam.parse(request.params);
+
+  if (!useInMemoryStore()) {
+    const user = await prisma.user.update({ where: { id }, data: { status: UserStatus.ACTIVE }, include: { role: true, department: true } });
+    recordAudit(request.auth!.id, "USER_ACTIVATED", "User", id, null, request.ip);
+    return response.json({ data: { user: presentPrismaUser(user) } });
+  }
+
   const user = store.users.find((u) => u.id === id);
   if (!user) throw new AuthError("Pengguna tidak ditemukan", 404, "USER_NOT_FOUND");
   user.status = "ACTIVE";
@@ -190,8 +264,15 @@ adminRouter.post("/users/:id/activate", (request, response) => {
   response.json({ data: { user: presentStoreUser(user) } });
 });
 
-adminRouter.post("/users/:id/deactivate", (request, response) => {
+adminRouter.post("/users/:id/deactivate", async (request, response) => {
   const { id } = idParam.parse(request.params);
+
+  if (!useInMemoryStore()) {
+    const user = await prisma.user.update({ where: { id }, data: { status: UserStatus.INACTIVE }, include: { role: true, department: true } });
+    recordAudit(request.auth!.id, "USER_DEACTIVATED", "User", id, null, request.ip);
+    return response.json({ data: { user: presentPrismaUser(user) } });
+  }
+
   const user = store.users.find((u) => u.id === id);
   if (!user) throw new AuthError("Pengguna tidak ditemukan", 404, "USER_NOT_FOUND");
   user.status = "INACTIVE";
@@ -486,7 +567,27 @@ adminRouter.delete("/assets/:id", (request, response) => {
   response.json({ data: { deleted: true } });
 });
 
-adminRouter.get("/audit-logs", (_request, response) => {
+adminRouter.get("/audit-logs", async (_request, response) => {
+  if (!useInMemoryStore()) {
+    const logs = await prisma.auditLog.findMany({
+      include: { actor: { select: { name: true } } },
+      orderBy: { createdAt: "desc" },
+      take: 200,
+    });
+    return response.json({
+      data: {
+        logs: logs.map((log) => ({
+          id: log.id,
+          createdAt: log.createdAt,
+          action: log.action,
+          entity: log.entity,
+          ipAddress: log.ipAddress,
+          actor: log.actor ? { name: log.actor.name } : undefined,
+        })),
+      },
+    });
+  }
+
   const logs = store.auditLogs.map((log) => ({
     id: log.id,
     createdAt: log.createdAt,
