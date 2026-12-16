@@ -860,8 +860,25 @@ supportRouter.post("/knowledge/suggestions", async (request, response) => {
   if (!useInMemoryStore()) {
     const category = await prisma.knowledgeCategory.findUnique({ where: { id: input.categoryId } });
     if (!category) throw new AuthError("Kategori pengetahuan tidak ditemukan", 400, "INVALID_CATEGORY");
-    const proposal = await prisma.knowledgeProposal.create({
-      data: { type: "NEW", title: input.title, content: input.content, categoryId: input.categoryId, authorId: request.auth!.id },
+    const proposal = await prisma.$transaction(async (tx) => {
+      const created = await tx.knowledgeProposal.create({
+        data: { type: "NEW", title: input.title, content: input.content, categoryId: input.categoryId, authorId: request.auth!.id },
+      });
+      const heads = await tx.user.findMany({
+        where: { status: "ACTIVE", role: { code: "HEAD_IT" } },
+        select: { id: true },
+      });
+      if (heads.length > 0) {
+        await tx.notification.createMany({
+          data: heads.map((head) => ({
+            userId: head.id,
+            type: "APPROVAL_REQUIRED",
+            title: "Usulan Artikel Baru Menunggu Review",
+            message: `${request.auth!.name} mengusulkan artikel: ${input.title}`,
+          })),
+        });
+      }
+      return created;
     });
     return response.status(201).json({ data: { proposal } });
   }
@@ -880,6 +897,14 @@ supportRouter.post("/knowledge/suggestions", async (request, response) => {
     createdAt: new Date().toISOString(),
   };
   store.knowledgeProposals.unshift(proposal);
+  store.users
+    .filter((user) => user.status === "ACTIVE" && user.roleCode === "HEAD_IT")
+    .forEach((head) => pushNotification(
+      head.id,
+      "APPROVAL_REQUIRED",
+      "Usulan Artikel Baru Menunggu Review",
+      `${request.auth!.name} mengusulkan artikel: ${input.title}`,
+    ));
   response.status(201).json({ data: { proposal } });
 });
 
@@ -888,8 +913,25 @@ supportRouter.post("/knowledge/articles/:slug/revisions", async (request, respon
   if (!useInMemoryStore()) {
     const article = await prisma.knowledgeArticle.findFirst({ where: { slug: request.params.slug, status: "PUBLISHED" } });
     if (!article) throw new AuthError("Artikel tidak ditemukan", 404, "ARTICLE_NOT_FOUND");
-    const proposal = await prisma.knowledgeProposal.create({
-      data: { type: "REVISION", articleId: article.id, title: input.title, content: input.content, reason: input.reason, categoryId: article.categoryId, authorId: request.auth!.id },
+    const proposal = await prisma.$transaction(async (tx) => {
+      const created = await tx.knowledgeProposal.create({
+        data: { type: "REVISION", articleId: article.id, title: input.title, content: input.content, reason: input.reason, categoryId: article.categoryId, authorId: request.auth!.id },
+      });
+      const heads = await tx.user.findMany({
+        where: { status: "ACTIVE", role: { code: "HEAD_IT" } },
+        select: { id: true },
+      });
+      if (heads.length > 0) {
+        await tx.notification.createMany({
+          data: heads.map((head) => ({
+            userId: head.id,
+            type: "APPROVAL_REQUIRED",
+            title: "Revisi Artikel Menunggu Review",
+            message: `${request.auth!.name} mengusulkan revisi artikel: ${input.title}`,
+          })),
+        });
+      }
+      return created;
     });
     return response.status(201).json({ data: { proposal } });
   }
@@ -910,5 +952,13 @@ supportRouter.post("/knowledge/articles/:slug/revisions", async (request, respon
     createdAt: new Date().toISOString(),
   };
   store.knowledgeProposals.unshift(proposal);
+  store.users
+    .filter((user) => user.status === "ACTIVE" && user.roleCode === "HEAD_IT")
+    .forEach((head) => pushNotification(
+      head.id,
+      "APPROVAL_REQUIRED",
+      "Revisi Artikel Menunggu Review",
+      `${request.auth!.name} mengusulkan revisi artikel: ${input.title}`,
+    ));
   response.status(201).json({ data: { proposal } });
 });

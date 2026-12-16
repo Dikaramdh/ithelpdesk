@@ -657,6 +657,19 @@ headRouter.post("/knowledge/proposals/:id/decide", async (request, response) => 
         });
       }
       await tx.knowledgeProposal.update({ where: { id }, data: { status: input.status, note: input.note } });
+      const decisionTitle = input.status === "APPROVED"
+        ? "Usulan Artikel Anda Disetujui"
+        : input.status === "REVISION_REQUIRED"
+          ? "Usulan Artikel Anda Memerlukan Revisi"
+          : "Usulan Artikel Anda Ditolak";
+      await tx.notification.create({
+        data: {
+          userId: proposal.authorId,
+          type: "SYSTEM",
+          title: decisionTitle,
+          message: `${proposal.title}. Catatan Head IT: ${input.note}`,
+        },
+      });
     });
     return response.json({ data: { proposal: { ...proposal, status: input.status, note: input.note } } });
   }
@@ -692,5 +705,16 @@ headRouter.post("/knowledge/proposals/:id/decide", async (request, response) => 
       });
     }
   }
+  const decisionTitle = input.status === "APPROVED"
+    ? "Usulan Artikel Anda Disetujui"
+    : input.status === "REVISION_REQUIRED"
+      ? "Usulan Artikel Anda Memerlukan Revisi"
+      : "Usulan Artikel Anda Ditolak";
+  pushNotification(
+    proposal.authorId,
+    "SYSTEM",
+    decisionTitle,
+    `${proposal.title}. Catatan Head IT: ${input.note}`,
+  );
   response.json({ data: { proposal } });
 });
