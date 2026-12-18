@@ -96,6 +96,14 @@ export function WorkspaceShell({
     router.push(q ? `${searchHref}?q=${encodeURIComponent(q)}` : searchHref);
   }
 
+  const activeNavHref = navItems
+    .filter(
+      ({ href }) =>
+        pathname === href ||
+        (href !== homeHref && href !== "/dashboard" && pathname.startsWith(`${href}/`)),
+    )
+    .sort((a, b) => b.href.length - a.href.length)[0]?.href;
+
   return (
     <div className="min-h-screen bg-[#FAF8F5] text-stone-900">
       {sidebarOpen && (
@@ -140,9 +148,7 @@ export function WorkspaceShell({
 
         <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
           {navItems.map(({ href, label, icon: Icon }) => {
-            const active =
-              pathname === href ||
-              (href !== homeHref && href !== "/dashboard" && pathname.startsWith(`${href}/`));
+            const active = href === activeNavHref;
             return (
               <Link
                 key={href}
