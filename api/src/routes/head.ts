@@ -20,6 +20,7 @@ export const headRouter = Router();
 headRouter.use(requireAuth, requireRoles("HEAD_IT", "SUPERADMIN"));
 
 const idParam = z.object({ id: z.string().uuid() });
+const ticketLookupParam = z.object({ id: z.string().trim().min(1) });
 
 function escapeHtml(value: string) {
   return value
@@ -158,10 +159,12 @@ headRouter.post("/tickets/bulk-assign", async (request, response) => {
 });
 
 headRouter.get("/tickets/:id", async (request, response) => {
-  const { id } = idParam.parse(request.params);
+  const { id } = ticketLookupParam.parse(request.params);
   if (!useInMemoryStore()) {
     const ticket = await prisma.ticket.findUnique({
-      where: { id },
+      where: id.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i)
+        ? { id }
+        : { ticketNumber: id },
       include: {
         category: { select: { id: true, name: true } },
         requester: { select: { id: true, name: true } },
@@ -177,7 +180,7 @@ headRouter.get("/tickets/:id", async (request, response) => {
     if (!ticket) throw new AuthError("Tiket tidak ditemukan", 404, "TICKET_NOT_FOUND");
     return response.json({ data: { ticket: formatPrismaTicket(ticket, "/api/tickets") } });
   }
-  const ticket = store.tickets.find((t) => t.id === id);
+  const ticket = store.tickets.find((t) => t.id === id || t.ticketNumber === id);
   if (!ticket) throw new AuthError("Tiket tidak ditemukan", 404, "TICKET_NOT_FOUND");
   response.json({ data: { ticket: presentTicket(ticket, true) } });
 });
@@ -264,8 +267,26 @@ headRouter.post("/tickets/:id/take-over", (request, response) => {
   response.json({ data: { ticket: presentTicket(ticket, true) } });
 });
 
-headRouter.post("/tickets/:id/approve", (request, response) => {
+headRouter.post("/tickets/:id/approve", async (request, response) => {
   const { id } = idParam.parse(request.params);
+  if (!useInMemoryStore()) {
+    const now = new Date();
+    const updated = await prisma.$transaction(async (tx) => {
+      const ticket = await tx.ticket.findUnique({ where: { id }, select: { id: true } });
+      if (!ticket) return null;
+      await tx.ticket.update({ where: { id }, data: { status: "IN_PROGRESS", updatedAt: now } });
+      await tx.approval.updateMany({
+        where: { ticketId: id, status: "PENDING" },
+        data: { status: "APPROVED", decidedAt: now, note: "Disetujui dari halaman detail tiket" },
+      });
+      await tx.ticketHistory.create({
+        data: { ticketId: id, actorId: request.auth!.id, action: "APPROVED", description: "Keputusan disetujui oleh Head IT", createdAt: now },
+      });
+      return tx.ticket.findUnique({ where: { id } });
+    });
+    if (!updated) throw new AuthError("Tiket tidak ditemukan", 404, "TICKET_NOT_FOUND");
+    return response.json({ data: { ticket: updated } });
+  }
   const ticket = store.tickets.find((t) => t.id === id);
   if (!ticket) throw new AuthError("Tiket tidak ditemukan", 404, "TICKET_NOT_FOUND");
   const nowIso = new Date().toISOString();
@@ -280,9 +301,26 @@ headRouter.post("/tickets/:id/approve", (request, response) => {
   response.json({ data: { ticket: presentTicket(ticket, true) } });
 });
 
-headRouter.post("/tickets/:id/reject", (request, response) => {
+headRouter.post("/tickets/:id/reject", async (request, response) => {
   const { id } = idParam.parse(request.params);
   const { note } = z.object({ note: z.string().optional() }).parse(request.body ?? {});
+  if (!useInMemoryStore()) {
+    const now = new Date();
+    const updated = await prisma.$transaction(async (tx) => {
+      const ticket = await tx.ticket.findUnique({ where: { id }, select: { id: true } });
+      if (!ticket) return null;
+      await tx.approval.updateMany({
+        where: { ticketId: id, status: "PENDING" },
+        data: { status: "REJECTED", decidedAt: now, note: note ?? "Ditolak" },
+      });
+      await tx.ticketHistory.create({
+        data: { ticketId: id, actorId: request.auth!.id, action: "REJECTED", description: `Keputusan ditolak: ${note ?? "Perlu peninjauan ulang"}`, createdAt: now },
+      });
+      return tx.ticket.findUnique({ where: { id } });
+    });
+    if (!updated) throw new AuthError("Tiket tidak ditemukan", 404, "TICKET_NOT_FOUND");
+    return response.json({ data: { ticket: updated } });
+  }
   const ticket = store.tickets.find((t) => t.id === id);
   if (!ticket) throw new AuthError("Tiket tidak ditemukan", 404, "TICKET_NOT_FOUND");
   const nowIso = new Date().toISOString();

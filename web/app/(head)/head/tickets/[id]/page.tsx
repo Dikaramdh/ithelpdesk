@@ -55,7 +55,7 @@ export default function HeadTicketDetail() {
     setError("");
     setNotice("");
     try {
-      await apiFetch(`/api/head/tickets/${id}/${path}`, {
+      await apiFetch(`/api/head/tickets/${ticket?.id ?? id}/${path}`, {
         method: "POST",
         body: body ? JSON.stringify(body) : undefined,
       });
