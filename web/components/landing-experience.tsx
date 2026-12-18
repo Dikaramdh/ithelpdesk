@@ -814,7 +814,6 @@ export function LandingExperience() {
                     delayMs={idx * 85}
                     direction={dir}
                     reducedMotion={reducedMotion}
-                    className={idx === 0 ? "md:col-span-2" : ""}
                   >
                     <div className="h-full rounded-xl border border-stone-200 bg-white p-6 transition-transform duration-300 ease-out hover:-translate-y-1">
                       <div className="flex items-center justify-between gap-3">
